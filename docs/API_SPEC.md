@@ -1,0 +1,792 @@
+# Flowinter API Specification
+
+## 1. API Design Principles
+
+- 모든 API는 REST 스타일과 JSON 요청·응답을 사용하며 Base Path는 `/api`이다.
+- API는 Entity를 직접 노출하지 않고, HR Dashboard와 Detail 화면에 필요한 Response DTO 관점으로 응답을 구성한다.
+- MVP의 Web Frontend User는 HR 담당자 한 명이다. Candidate와 Interviewer는 별도 Frontend를 사용하지 않으며, 각각 Mock Event API를 통해 외부 Actor로만 참여한다.
+- Agent는 분석·추천·외부 작업을 수행할 수 있으나, Human Interview 진행 확정, 면접관 확정, 최종 `HIRED`·`ON_HOLD`·`REJECTED` 결정은 HR 전용 API로만 수행한다.
+- 외부 Event 및 외부 Side Effect는 Idempotency를 적용한다. 같은 외부 Event는 중복 Domain 데이터나 Workflow를 만들지 않는다.
+- ViewinterHR, Candidate, Interviewer Mock API 및 향후 Google Calendar·Gmail 연동은 Domain API와 분리된 Adapter 경계로 취급한다.
+- Agent 실행은 비동기 완료를 전제한다. Agent 실행 시작 API의 성공 응답은 AgentRun이 생성되었음을 의미하며, Agent Workflow의 즉시 완료를 보장하지 않는다.
+- LLM/Ability 산출물은 Structured JSON으로 보관·전달하며, Raw Prompt, API Key, OAuth Token, 전체 이메일 본문은 API 응답에 포함하지 않는다.
+
+## 2. Common Conventions
+
+| 항목 | MVP 규칙 |
+| --- | --- |
+| Base URL | `/api` |
+| Content-Type | 요청·응답 본문이 있는 API는 `application/json` |
+| Timestamp Format | ISO-8601 UTC 문자열. 예: `2026-08-10T09:00:00Z` |
+| 시간 표시 | 저장·전송은 UTC 기준이며, HR Frontend 표시 시 Asia/Seoul로 변환한다. `ScheduleSlot.timezone`에는 제안 기준 시간대를 함께 제공한다. |
+| ID 표현 | 모든 식별자는 문자열로 응답한다. 예: `C001`, `I001`, UUID 형식 AgentRun ID |
+| 상태값 | DB에는 `VARCHAR`, Spring Boot에는 `EnumType.STRING` 기반 Java Enum을 사용한다. PostgreSQL Native ENUM은 사용하지 않는다. |
+| Candidate 이메일 | `email`은 연락처 필드이며 Candidate 식별자가 아니다. 단일 Unique 및 `(jobId, email)` 복합 Unique를 모두 두지 않는다. |
+| 선택 ScheduleSlot | `interviews.selected_schedule_slot_id`는 사용하지 않는다. `schedule_slots.status = SELECTED`인 Row로 선택된 일정을 조회하며, Interview당 `SELECTED` Slot은 최대 하나여야 한다. |
+| 외부 참조 | Calendar Event ID는 `interviews.calendar_event_id VARCHAR(255)`에 보관한다. Gmail Message ID 등의 일반 외부 참조는 `agent_actions.external_reference_id`를 사용하며 최대 `VARCHAR(500)`을 고려한다. |
+| 목록 응답 | 단순 MVP 목록 응답은 배열 또는 `items` 배열을 사용한다. 대량 데이터용 Pagination은 `page`, `size` Query Parameter와 `page`, `size`, `totalElements` 메타데이터로 확장 가능하나, 데모 데이터 규모에서는 필수가 아니다. |
+| 인증 | 인증·권한 체계의 전체 구현은 MVP 범위 밖이다. 단, 명세상 HR 전용 Write API는 HR 담당자만 호출 가능한 경계로 정의한다. |
+
+### Common Status Values
+
+| 구분 | 값 |
+| --- | --- |
+| Candidate Status | `AI_INTERVIEW_COMPLETED`, `INTERVIEW_PLAN_READY`, `HUMAN_INTERVIEW_CONFIRMED`, `SCHEDULING`, `SLOT_PROPOSED`, `CANDIDATE_SELECTION_PENDING`, `SCHEDULED`, `INTERVIEW_COMPLETED`, `EVALUATION_PENDING`, `EVALUATION_SUMMARIZED`, `APPROVAL_PENDING`, `ON_HOLD`, `HIRED`, `REJECTED` |
+| AgentRun Status | `PENDING`, `RUNNING`, `COMPLETED`, `FAILED` |
+| AgentAction Status | `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `SKIPPED` |
+| ScheduleSlot Status | `PROPOSED`, `SELECTED`, `EXPIRED`, `CANCELLED` |
+| Approval Decision | `HIRED`, `ON_HOLD`, `REJECTED` |
+| Evaluation Recommendation | `PASS`, `HOLD`, `FAIL` |
+
+## 3. Common Error Response
+
+모든 오류 응답은 다음 형식을 사용한다. 상세한 내부 예외, Secret, OAuth Token, Raw Prompt는 포함하지 않는다.
+
+```json
+{
+  "code": "INVALID_STATE_TRANSITION",
+  "message": "현재 Candidate 상태에서는 해당 작업을 수행할 수 없습니다.",
+  "timestamp": "2026-08-10T09:00:00Z"
+}
+```
+
+| Error Code | HTTP Status | 의미 |
+| --- | --- | --- |
+| `RESOURCE_NOT_FOUND` | `404` | 대상 Job, Candidate, Interview, Slot, AgentRun 등을 찾을 수 없음 |
+| `INVALID_STATE_TRANSITION` | `409` | 현재 Candidate 또는 Interview 상태에서 허용되지 않는 작업 |
+| `DUPLICATE_EXTERNAL_EVENT` | `409` | 다른 요청 내용으로 이미 처리된 외부 Event ID를 재사용함 |
+| `DUPLICATE_RESOURCE` | `409` | Unique 제약을 위반하는 새 Domain 데이터 생성 시도 |
+| `VALIDATION_ERROR` | `400` | 필수값, Enum 값, 참조 관계 등 요청 형식이 유효하지 않음 |
+| `HUMAN_APPROVAL_REQUIRED` | `403` | HR 승인 전용 작업을 Agent 또는 비HR Actor가 수행하려 함 |
+| `EXTERNAL_INTEGRATION_FAILED` | `502` | Mock/Google Calendar/Gmail 등 외부 Adapter 작업 실패 |
+| `AGENT_EXECUTION_FAILED` | `500` | AgentRun 또는 AgentAction 실행 실패 |
+
+## 4. Endpoint Summary
+
+| # | Method | Path | Actor | Purpose |
+| ---: | --- | --- | --- | --- |
+| 1 | `GET` | `/api/dashboard` | HR | 전체 채용 진행 현황 조회 |
+| 2 | `GET` | `/api/jobs` | HR | Demo Seed Job 목록 조회 |
+| 3 | `GET` | `/api/jobs/{jobId}` | HR | Job 상세 조회 |
+| 4 | `GET` | `/api/candidates` | HR | Candidate 목록 조회 |
+| 5 | `GET` | `/api/candidates/{candidateId}` | HR | Candidate Detail 조회 |
+| 6 | `POST` | `/api/mock/viewinter/assessments` | ViewinterHR Mock Adapter | AI 평가 Mock Event 수신 |
+| 7 | `POST` | `/api/candidates/{candidateId}/agent-runs` | HR | Hermes Agent 실행 시작 |
+| 8 | `GET` | `/api/candidates/{candidateId}/agent-runs` | HR | Candidate별 AgentRun 이력 조회 |
+| 9 | `GET` | `/api/agent-runs/{agentRunId}` | HR | AgentRun 및 AgentAction Timeline 조회 |
+| 10 | `GET` | `/api/candidates/{candidateId}/interview-plan` | HR | Interview Plan 조회 |
+| 11 | `POST` | `/api/candidates/{candidateId}/human-interview/confirm` | HR | Human Interview 및 실제 면접관 확정 |
+| 12 | `GET` | `/api/interviewers` | HR | Demo Seed Interviewer 목록 조회 |
+| 13 | `POST` | `/api/interviews/{interviewId}/schedule/search` | HR | 공통 가능시간 탐색 및 Slot 제안 |
+| 14 | `GET` | `/api/interviews/{interviewId}/schedule-slots` | HR | ScheduleSlot 목록 조회 |
+| 15 | `POST` | `/api/mock/candidate/schedule-selections` | Candidate Mock Adapter | Candidate 시간 선택 Event 수신 |
+| 16 | `GET` | `/api/interviews` | HR | Interview 목록 조회 |
+| 17 | `GET` | `/api/interviews/{interviewId}` | HR | Interview 상세 조회 |
+| 18 | `GET` | `/api/interviews/{interviewId}/kit` | HR | Interview Kit 조회 |
+| 19 | `POST` | `/api/mock/interviewer/evaluations` | Interviewer Mock Adapter | Interviewer Evaluation Event 수신 |
+| 20 | `GET` | `/api/interviews/{interviewId}/evaluation-summary` | HR | Evaluation Summary 조회 |
+| 21 | `POST` | `/api/candidates/{candidateId}/approvals` | HR | 최종 합격·보류·불합격 결정 |
+| 22 | `POST` | `/api/candidates/{candidateId}/approvals/resume` | HR | `ON_HOLD`에서 `APPROVAL_PENDING`으로 복귀 |
+| 23 | `GET` | `/api/candidates/{candidateId}/approvals` | HR | Approval History 조회 |
+
+MVP의 최종 Endpoint 수는 **23개**다. 목록에서 동일 경로인 AgentRun 조회 API는 Agent Audit 영역에서도 재사용한다.
+
+## 5. Endpoint Details
+
+### 5.1 HR Dashboard
+
+#### `GET /api/dashboard`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | 전체 채용 진행 현황을 Dashboard 카드에 필요한 최소 집계로 조회한다. |
+| Preconditions | 없음 |
+| Request | 없음 |
+| Response | `200 OK` |
+| State Transition | 없음 |
+| Idempotency | Read-only |
+| Error Cases | `EXTERNAL_INTEGRATION_FAILED` 등 외부 연동 오류와 무관하게 Flowinter DB 기준 집계를 반환한다. |
+
+```json
+{
+  "totalCandidates": 10,
+  "humanInterviewPending": 3,
+  "scheduling": 2,
+  "approvalPending": 1
+}
+```
+
+`humanInterviewPending`은 `INTERVIEW_PLAN_READY` 상태의 Candidate 수, `scheduling`은 `SCHEDULING`, `SLOT_PROPOSED`, `CANDIDATE_SELECTION_PENDING` 상태의 합계, `approvalPending`은 `APPROVAL_PENDING` 상태의 Candidate 수로 정의한다.
+
+### 5.2 Job 조회
+
+#### `GET /api/jobs`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Demo Seed Job 목록을 조회한다. Job 생성·수정·삭제 API는 제공하지 않는다. |
+| Preconditions | 없음 |
+| Request | 없음 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | 없음 |
+
+```json
+{
+  "items": [
+    {
+      "id": "J001",
+      "title": "Backend Developer",
+      "departmentName": "Platform",
+      "jobCode": "BE-001",
+      "status": "OPEN"
+    }
+  ]
+}
+```
+
+#### `GET /api/jobs/{jobId}`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | 선택한 Job의 최소 상세 정보를 조회한다. |
+| Preconditions | `jobId` 존재 |
+| Request | Path: `jobId` |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+### 5.3 Candidate 조회
+
+#### `GET /api/candidates`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Candidate List 화면용 목록을 조회한다. |
+| Preconditions | 없음 |
+| Request | 선택 Query: `status`, `jobId` |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `VALIDATION_ERROR`(알 수 없는 상태값), `RESOURCE_NOT_FOUND`(존재하지 않는 `jobId` 정책을 적용하는 경우) |
+
+```json
+{
+  "items": [
+    {
+      "id": "C001",
+      "name": "김지원",
+      "email": "j.support@example.test",
+      "job": {
+        "id": "J001",
+        "title": "Backend Developer"
+      },
+      "status": "INTERVIEW_PLAN_READY",
+      "updatedAt": "2026-08-10T09:00:00Z"
+    }
+  ]
+}
+```
+
+#### `GET /api/candidates/{candidateId}`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Candidate Detail 화면에 필요한 Candidate, Job, Assessment, InterviewPlan, Interview, 현재 상태 및 최신 Approval 정보를 조회한다. 불필요한 Entity 전체 또는 민감 원문은 반환하지 않는다. |
+| Preconditions | `candidateId` 존재 |
+| Request | Path: `candidateId` |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+```json
+{
+  "id": "C001",
+  "name": "김지원",
+  "email": "j.support@example.test",
+  "status": "INTERVIEW_PLAN_READY",
+  "job": {
+    "id": "J001",
+    "title": "Backend Developer"
+  },
+  "assessment": {
+    "externalAssessmentId": "viewinter-assessment-001",
+    "scores": {
+      "problemSolving": 91,
+      "communication": 87
+    },
+    "completedAt": "2026-08-10T08:30:00Z"
+  },
+  "interviewPlan": {
+    "id": "IP001",
+    "recommendedHumanInterview": true,
+    "status": "READY"
+  },
+  "interview": null,
+  "latestApproval": null
+}
+```
+
+### 5.4 ViewinterHR Mock Assessment Event
+
+#### `POST /api/mock/viewinter/assessments`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | ViewinterHR Mock Adapter |
+| Description | ViewinterHR 형식의 AI 평가 Mock Event를 수신해 Assessment를 생성하고 Candidate Workflow를 시작한다. 실제 ViewinterHR API 계약을 의미하지 않는다. |
+| Preconditions | `candidateId`, `jobId`가 존재하고 Candidate의 `jobId`와 요청 `jobId`가 일치해야 한다. Candidate에 다른 Assessment가 이미 존재하면 새 Event는 허용하지 않는다. |
+| State Transition | 신규 처리 시 Candidate: 초기 상태 → `AI_INTERVIEW_COMPLETED` |
+| Response | 신규 처리 `201 Created`, 동일 Event 재전송 `200 OK` |
+| Idempotency | `externalAssessmentId`가 idempotency key이며 `assessments.external_assessment_id UNIQUE`로 보장한다. 동일 ID·동일 payload는 기존 Assessment를 반환하고 새 AgentRun이나 상태 전이를 만들지 않는다. 동일 ID·다른 payload는 `409 DUPLICATE_EXTERNAL_EVENT`다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `VALIDATION_ERROR`, `DUPLICATE_EXTERNAL_EVENT`, `DUPLICATE_RESOURCE` |
+
+```json
+{
+  "externalAssessmentId": "viewinter-assessment-001",
+  "candidateId": "C001",
+  "jobId": "J001",
+  "scores": {
+    "problemSolving": 91,
+    "communication": 87,
+    "collaboration": 89,
+    "database": 68
+  }
+}
+```
+
+```json
+{
+  "assessmentId": "A001",
+  "candidateId": "C001",
+  "status": "AI_INTERVIEW_COMPLETED",
+  "idempotent": false
+}
+```
+
+### 5.5 AgentRun
+
+#### `POST /api/candidates/{candidateId}/agent-runs`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | HR이 Candidate에 대해 Hermes Agent 실행을 시작한다. Hermes 호출과 실제 Action 실행은 후속 구현에서 처리한다. |
+| Preconditions | `candidateId` 존재, Candidate가 Terminal State(`HIRED`, `REJECTED`)가 아님 |
+| Request | 선택 본문: `triggerType`. 생략 시 `HR_MANUAL` |
+| Response | `202 Accepted` |
+| State Transition | API 수락 자체는 Candidate 상태를 즉시 바꾸지 않는다. Hermes는 현재 Candidate 상태에 맞는 Action만 실행하고, 완료된 Action이 정의된 상태 전이를 수행한다. |
+| Idempotency | 새 HR 실행 요청은 별도 AgentRun으로 기록한다. 동일 작업의 외부 Side Effect 중복 방지는 각 AgentAction의 nullable `idempotencyKey`로 처리한다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `INVALID_STATE_TRANSITION`, `AGENT_EXECUTION_FAILED` |
+
+```json
+{
+  "triggerType": "HR_MANUAL"
+}
+```
+
+```json
+{
+  "agentRunId": "AR001",
+  "candidateId": "C001",
+  "status": "PENDING"
+}
+```
+
+#### `GET /api/candidates/{candidateId}/agent-runs`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Candidate별 AgentRun 이력을 최신순으로 조회한다. |
+| Preconditions | `candidateId` 존재 |
+| Request | Path: `candidateId` |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+#### `GET /api/agent-runs/{agentRunId}`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | 하나의 AgentRun과 내부 AgentAction Timeline을 조회한다. `inputSummary`, `outputSummary`, `reason`, `errorMessage`는 정제된 요약만 제공한다. |
+| Preconditions | `agentRunId` 존재 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+```json
+{
+  "id": "AR001",
+  "candidateId": "C001",
+  "interviewId": null,
+  "triggerType": "HR_MANUAL",
+  "status": "COMPLETED",
+  "startedAt": "2026-08-10T09:00:00Z",
+  "completedAt": "2026-08-10T09:00:05Z",
+  "actions": [
+    {
+      "actionType": "CALL_INTERVIEW_PLAN_ABILITY",
+      "status": "COMPLETED",
+      "reason": "AI 평가에서 추가 검증 필요 역량이 확인됨",
+      "inputSummary": {
+        "assessmentId": "A001"
+      },
+      "outputSummary": {
+        "recommendedRoleCount": 2
+      },
+      "startedAt": "2026-08-10T09:00:01Z",
+      "completedAt": "2026-08-10T09:00:04Z"
+    }
+  ]
+}
+```
+
+### 5.6 Interview Plan 및 Human Interview Confirm
+
+#### `GET /api/candidates/{candidateId}/interview-plan`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Agentria Interview Plan Ability의 Structured JSON 결과를 HR 검토용 DTO로 조회한다. |
+| Preconditions | `candidateId`와 InterviewPlan 존재 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+```json
+{
+  "id": "IP001",
+  "candidateId": "C001",
+  "recommendedHumanInterview": true,
+  "additionalVerificationCompetencies": [
+    {
+      "name": "High Traffic System Design",
+      "reason": "AI 평가에서 데이터베이스 역량의 추가 검증이 권장됨"
+    }
+  ],
+  "recommendedInterviewerRoles": [
+    "BACKEND_TECH_INTERVIEWER",
+    "HIRING_MANAGER"
+  ],
+  "recommendedDurationMinutes": 60,
+  "reasoning": "기술 설계 판단과 협업 의사소통을 사람 면접에서 확인하도록 추천합니다."
+}
+```
+
+#### `POST /api/candidates/{candidateId}/human-interview/confirm`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR only |
+| Description | HR이 Human Interview 진행 여부와 실제 Interviewer를 확정한다. Agent는 이 API를 호출하거나 HR 결정을 대체할 수 없다. 성공 시 Interview 및 InterviewAssignment를 생성한다. |
+| Preconditions | Candidate 상태가 `INTERVIEW_PLAN_READY`, 모든 `interviewerIds`가 존재하고 중복되지 않음 |
+| Request | 확정할 `interviewerIds` 배열 |
+| Response | `201 Created` |
+| State Transition | `INTERVIEW_PLAN_READY` → `HUMAN_INTERVIEW_CONFIRMED` |
+| Idempotency | Candidate당 MVP Interview는 하나이므로 동일 Candidate에 이미 Interview가 있으면 새 Interview를 만들지 않는다. 동일 확정 요청 재전송은 기존 Interview를 반환하는 `200 OK`로 처리할 수 있으며, 다른 면접관 구성 요청은 `409`로 거절한다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `VALIDATION_ERROR`, `INVALID_STATE_TRANSITION`, `DUPLICATE_RESOURCE`, `HUMAN_APPROVAL_REQUIRED` |
+
+```json
+{
+  "interviewerIds": [
+    "INT001",
+    "INT002"
+  ]
+}
+```
+
+```json
+{
+  "interviewId": "I001",
+  "candidateId": "C001",
+  "status": "HUMAN_INTERVIEW_CONFIRMED",
+  "assignments": [
+    {
+      "interviewerId": "INT001",
+      "required": true
+    },
+    {
+      "interviewerId": "INT002",
+      "required": true
+    }
+  ]
+}
+```
+
+### 5.7 Interviewer 조회
+
+#### `GET /api/interviewers`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | 실제 면접관 후보 확인을 위한 Demo Seed Interviewer 목록을 조회한다. Interviewer CRUD는 제공하지 않는다. |
+| Preconditions | 없음 |
+| Request | 선택 Query: `role` |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `VALIDATION_ERROR`(알 수 없는 `role`) |
+
+### 5.8 Scheduling
+
+#### `POST /api/interviews/{interviewId}/schedule/search`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | 확정된 Interviewer의 공통 가능시간을 탐색하고 `PROPOSED` ScheduleSlot을 생성한다. |
+| Preconditions | Interview 존재, Candidate 상태 `HUMAN_INTERVIEW_CONFIRMED`, HR 확정 InterviewAssignment가 하나 이상 존재 |
+| Request | 선택 본문: 검색 기간 `from`, `to`. 생략 시 Demo 기본 기간을 사용한다. |
+| Response | `200 OK` 및 생성된 Slot 목록 |
+| State Transition | `HUMAN_INTERVIEW_CONFIRMED` → `SCHEDULING` → `SLOT_PROPOSED` → `CANDIDATE_SELECTION_PENDING` |
+| Idempotency | 같은 Interview에 이미 유효한 `PROPOSED` Slot 묶음이 있으면 해당 목록을 반환하고 다시 생성하지 않는다. Slot 자체는 `(interview_id, start_at, end_at)`로 중복을 방지한다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `INVALID_STATE_TRANSITION`, `EXTERNAL_INTEGRATION_FAILED` |
+
+MVP에서는 **동기 방식**으로 공통 가능시간을 찾아 Slot 목록을 바로 반환한다. Mock Calendar 기반 데모에서 HR이 즉시 결과를 확인할 수 있고, 별도의 Scheduling 전용 AgentRun 상태를 추가하지 않아도 되기 때문이다. 실제 Google Calendar 연동으로 탐색 시간이 길어지면 동일 요청의 내부 실행을 AgentRun으로 전환할 수 있다.
+
+```json
+{
+  "from": "2026-08-17T00:00:00Z",
+  "to": "2026-08-21T23:59:59Z"
+}
+```
+
+```json
+{
+  "interviewId": "I001",
+  "candidateStatus": "CANDIDATE_SELECTION_PENDING",
+  "slots": [
+    {
+      "id": "S001",
+      "startAt": "2026-08-18T05:00:00Z",
+      "endAt": "2026-08-18T06:00:00Z",
+      "timezone": "Asia/Seoul",
+      "expiresAt": "2026-08-16T15:00:00Z",
+      "status": "PROPOSED"
+    }
+  ]
+}
+```
+
+#### `GET /api/interviews/{interviewId}/schedule-slots`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Interview의 현재 및 과거 ScheduleSlot을 조회한다. |
+| Preconditions | `interviewId` 존재 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+### 5.9 Candidate Schedule Selection Mock Event
+
+#### `POST /api/mock/candidate/schedule-selections`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | Candidate Mock Adapter |
+| Description | Candidate가 외부 채널에서 제안 시간을 선택한 것으로 가정한 Mock Event를 수신한다. Candidate Portal이나 Candidate UI는 제공하지 않는다. |
+| Preconditions | `slotId`가 `PROPOSED`, Candidate·Interview·Slot의 관계가 서로 일치, Candidate 상태가 `CANDIDATE_SELECTION_PENDING` |
+| Response | 신규 처리 `200 OK`, 동일 Event 재전송 `200 OK` |
+| State Transition | `CANDIDATE_SELECTION_PENDING` → `SCHEDULED`. 선택 Slot은 `SELECTED`, 나머지 `PROPOSED` Slot은 `EXPIRED`가 된다. Calendar Event와 Gmail 안내가 성공한 경우에만 `SCHEDULED`로 전이한다. |
+| Idempotency | `eventId`를 `schedule_slots.candidate_selection_event_id`에 저장하고 UNIQUE로 보장한다. 동일 ID·동일 payload는 현재 확정 결과를 반환한다. 동일 ID·다른 payload는 `409 DUPLICATE_EXTERNAL_EVENT`다. Calendar 생성은 `calendar:interview:{interviewId}`, 일정 안내 메일은 `schedule-email:interview:{interviewId}` Action key로 중복을 막는다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `VALIDATION_ERROR`, `INVALID_STATE_TRANSITION`, `DUPLICATE_EXTERNAL_EVENT`, `EXTERNAL_INTEGRATION_FAILED` |
+
+```json
+{
+  "eventId": "candidate-selection-001",
+  "candidateId": "C001",
+  "interviewId": "I001",
+  "slotId": "S001"
+}
+```
+
+```json
+{
+  "interviewId": "I001",
+  "selectedSlotId": "S001",
+  "calendarEventId": "calendar-event-001",
+  "candidateStatus": "SCHEDULED",
+  "idempotent": false
+}
+```
+
+### 5.10 Interview 및 Interview Kit 조회
+
+#### `GET /api/interviews`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Interview Management 화면용 목록을 조회한다. |
+| Preconditions | 없음 |
+| Request | 선택 Query: `status` |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `VALIDATION_ERROR`(알 수 없는 상태값) |
+
+#### `GET /api/interviews/{interviewId}`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Candidate, Interviewer Assignment, 선택 Slot, `calendarEventId`, Interview Kit, Evaluation 진행 현황 및 Evaluation Summary를 조회한다. |
+| Preconditions | `interviewId` 존재 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+#### `GET /api/interviews/{interviewId}/kit`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | `interviews.interview_kit_json`에 보관된 Interview Kit를 조회한다. 별도 Interview Kit CRUD API는 제공하지 않는다. |
+| Preconditions | `interviewId` 존재, Interview Kit 생성 완료 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND`(Interview 또는 Kit 없음) |
+
+```json
+{
+  "interviewId": "I001",
+  "strengths": ["Java·Spring 구현 역량"],
+  "additionalVerificationAreas": ["High Traffic System Design"],
+  "recommendedQuestions": [
+    "대규모 트래픽 환경에서 데이터베이스 병목을 어떻게 진단하고 개선하겠습니까?"
+  ],
+  "reasoning": "Assessment와 Interview Plan의 추가 검증 역량을 근거로 생성됨"
+}
+```
+
+### 5.11 Interviewer Evaluation Mock Event
+
+#### `POST /api/mock/interviewer/evaluations`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | Interviewer Mock Adapter |
+| Description | Interviewer가 외부 채널 또는 향후 HRIS/ATS·Interviewer Portal에서 평가를 제출한 것으로 가정한 Mock Event를 수신한다. Interviewer UI는 제공하지 않는다. |
+| Preconditions | 해당 `interviewId`와 `interviewerId` 조합의 InterviewAssignment 존재, Candidate 상태 `EVALUATION_PENDING`, Evaluation Summary 미생성 |
+| Response | 신규 처리 `201 Created`, 동일 Event 재전송 `200 OK` |
+| State Transition | 첫 Evaluation 수신으로 `INTERVIEW_COMPLETED` → `EVALUATION_PENDING`이 될 수 있다. 마지막 required Evaluation 수신 자체는 Summary를 생성하지 않으며, Hermes가 Summary를 완료하면 `EVALUATION_SUMMARIZED` → `APPROVAL_PENDING`으로 전이한다. |
+| Idempotency | `eventId`를 `evaluations.external_event_id`에 저장하고 UNIQUE로 보장한다. 동일 ID·동일 payload는 기존 Evaluation을 반환한다. 동일 ID·다른 payload는 `409 DUPLICATE_EXTERNAL_EVENT`다. 같은 InterviewAssignment에는 Evaluation이 최대 하나만 존재한다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `INVALID_STATE_TRANSITION`, `DUPLICATE_EXTERNAL_EVENT`, `DUPLICATE_RESOURCE`, `VALIDATION_ERROR` |
+
+```json
+{
+  "eventId": "evaluation-event-001",
+  "interviewId": "I001",
+  "interviewerId": "INT001",
+  "overallScore": 4,
+  "recommendation": "PASS",
+  "scores": {
+    "java": 4,
+    "spring": 5,
+    "database": 3
+  },
+  "comment": "Spring 이해도는 높으나 DB 실무경험은 추가 확인이 필요"
+}
+```
+
+```json
+{
+  "evaluationId": "E001",
+  "interviewId": "I001",
+  "interviewerId": "INT001",
+  "requiredEvaluationsReceived": 1,
+  "requiredEvaluationsTotal": 2,
+  "idempotent": false
+}
+```
+
+#### `GET /api/interviews/{interviewId}/evaluation-summary`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | `interviews.evaluation_summary_json`에 보관된 Evaluation Summary를 조회한다. 별도 Evaluation Summary CRUD는 제공하지 않는다. |
+| Preconditions | `interviewId` 존재, 모든 required InterviewAssignment에 Evaluation 존재, Summary 생성 완료 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND`, `INVALID_STATE_TRANSITION`(필수 평가 또는 Summary 미완료) |
+
+### 5.12 Human Approval
+
+#### `POST /api/candidates/{candidateId}/approvals`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR only |
+| Description | HR이 Evaluation Summary를 검토한 뒤 최종 합격, 보류 또는 불합격을 직접 결정한다. Agent는 이 API를 호출할 수 없다. |
+| Preconditions | Candidate 상태 `APPROVAL_PENDING`, Interview와 Evaluation Summary 존재, `decision`과 `reason`이 모두 제공됨 |
+| Response | `201 Created` |
+| State Transition | `APPROVAL_PENDING` → `HIRED` / `ON_HOLD` / `REJECTED` |
+| Idempotency | 각 요청은 Approval History에 append한다. Terminal 결정(`HIRED`, `REJECTED`) 후에는 재결정할 수 없다. `HIRED`·`REJECTED`의 결과 메일은 `result-email:candidate:{candidateId}:{decision}` Action key로 한 번만 전송한다. `ON_HOLD`에서는 결과 메일을 전송하지 않는다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `VALIDATION_ERROR`, `INVALID_STATE_TRANSITION`, `HUMAN_APPROVAL_REQUIRED`, `EXTERNAL_INTEGRATION_FAILED` |
+
+```json
+{
+  "decision": "HIRED",
+  "reason": "기술 역량과 협업 역량이 채용 기준을 충족합니다."
+}
+```
+
+```json
+{
+  "approvalId": "AP001",
+  "candidateId": "C001",
+  "decision": "HIRED",
+  "candidateStatus": "HIRED",
+  "resultNotification": {
+    "status": "SENT"
+  }
+}
+```
+
+#### `POST /api/candidates/{candidateId}/approvals/resume`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR only |
+| Description | HR이 추가 검토 후 `ON_HOLD` Candidate를 다시 승인 대기 상태로 복귀시킨다. Agent는 이 API를 호출할 수 없다. |
+| Preconditions | Candidate 상태 `ON_HOLD` |
+| Request | 없음 |
+| Response | `200 OK` |
+| State Transition | `ON_HOLD` → `APPROVAL_PENDING` |
+| Idempotency | 이미 `APPROVAL_PENDING` 또는 Terminal State인 Candidate에는 적용하지 않는다. 재시도 요청은 상태가 이미 바뀐 경우 `409 INVALID_STATE_TRANSITION`이다. |
+| Error Cases | `RESOURCE_NOT_FOUND`, `INVALID_STATE_TRANSITION`, `HUMAN_APPROVAL_REQUIRED` |
+
+#### `GET /api/candidates/{candidateId}/approvals`
+
+| 항목 | 내용 |
+| --- | --- |
+| Actor | HR |
+| Description | Candidate의 Approval append 이력을 오래된 순으로 조회한다. 별도 ApprovalHistory Entity는 사용하지 않는다. |
+| Preconditions | `candidateId` 존재 |
+| Response | `200 OK` |
+| State Transition / Idempotency | 없음 / Read-only |
+| Error Cases | `RESOURCE_NOT_FOUND` |
+
+## 6. Mock Event APIs
+
+MVP에서는 외부 Actor의 실제 UI 또는 실제 API 대신 아래 Mock Event API를 사용한다. 이 경계는 향후 외부 시스템 Adapter로 교체 가능해야 하며, Candidate·Interviewer Portal을 추가하는 의미는 아니다.
+
+| API | 외부 Actor | 역할 | Idempotency Key |
+| --- | --- | --- | --- |
+| `POST /api/mock/viewinter/assessments` | ViewinterHR Mock Adapter | AI 평가 완료 Event 수신 | `externalAssessmentId` |
+| `POST /api/mock/candidate/schedule-selections` | Candidate Mock Adapter | Candidate 시간 선택 Event 수신 | `eventId` → `candidateSelectionEventId` |
+| `POST /api/mock/interviewer/evaluations` | Interviewer Mock Adapter | Interviewer 평가 제출 Event 수신 | `eventId` → `externalEventId` |
+
+Mock Event API는 아래 공통 규칙을 적용한다.
+
+- Event ID가 처음 수신되면 Domain 상태와 Agent Audit을 한 번만 갱신한다.
+- 동일 Event ID와 동일 payload를 재수신하면 기존 처리 결과를 `200 OK`로 반환한다.
+- 동일 Event ID에 다른 payload가 오면 외부 발신자의 데이터 충돌로 보고 `409 DUPLICATE_EXTERNAL_EVENT`를 반환한다.
+- Event가 참조한 Candidate, Interview, Slot, Interviewer Assignment의 관계가 맞지 않으면 `400 VALIDATION_ERROR` 또는 `409 INVALID_STATE_TRANSITION`을 반환한다.
+
+## 7. Agent APIs
+
+Agent API는 HR이 Agent 실행을 요청하고, 결과와 판단 근거를 조회하는 데 한정한다.
+
+| API | 용도 | Agent가 할 수 있는 일 | Agent가 할 수 없는 일 |
+| --- | --- | --- | --- |
+| `POST /api/candidates/{candidateId}/agent-runs` | AgentRun 시작 | Assessment 분석, Ability 호출, 일정 탐색, Kit 생성, 평가 요약, 다음 행동 제안 | Human Interview 확정, 면접관 확정, 합격·보류·불합격 결정 |
+| `GET /api/candidates/{candidateId}/agent-runs` | Candidate별 Audit Log 조회 | 실행 상태·요약 확인 | 상태·결정 변경 |
+| `GET /api/agent-runs/{agentRunId}` | Action Timeline 및 판단 근거 조회 | Action별 근거·외부 참조 확인 | Raw Prompt, Secret, 전체 이메일 원문 노출 |
+
+AgentAction 중 외부 Side Effect가 있는 Action은 다음 `idempotencyKey` 규칙을 사용한다. 순수 분석 Action은 Key가 `null`일 수 있다.
+
+| Action Type | idempotencyKey |
+| --- | --- |
+| `CREATE_CALENDAR_EVENT` | `calendar:interview:{interviewId}` |
+| `SEND_SCHEDULE_EMAIL` | `schedule-email:interview:{interviewId}` |
+| `SEND_RESULT_EMAIL` | `result-email:candidate:{candidateId}:{decision}` |
+
+`agent_actions.idempotency_key`는 nullable이며 값이 존재하는 Row 사이에서는 UNIQUE여야 한다. Gmail Message ID 등 외부 참조값은 필요 시 `externalReferenceId`에 저장하며 최대 `VARCHAR(500)`을 고려한다.
+
+## 8. Human Approval APIs
+
+다음 Write API는 HR만 수행할 수 있다. Hermes Agent는 분석 결과를 제안하거나 다음 행동을 추천할 수 있지만, 해당 Endpoint를 대신 호출할 수 없다.
+
+| API | HR 책임 | 허용 상태 | 결과 상태 |
+| --- | --- | --- | --- |
+| `POST /api/candidates/{candidateId}/human-interview/confirm` | Human Interview 진행 및 실제 Interviewer 확정 | `INTERVIEW_PLAN_READY` | `HUMAN_INTERVIEW_CONFIRMED` |
+| `POST /api/candidates/{candidateId}/approvals` | 합격·보류·불합격 최종 결정 및 사유 입력 | `APPROVAL_PENDING` | `HIRED`, `ON_HOLD`, `REJECTED` |
+| `POST /api/candidates/{candidateId}/approvals/resume` | 보류 해제 후 추가 검토 재개 | `ON_HOLD` | `APPROVAL_PENDING` |
+
+`reason`은 세 Decision(`HIRED`, `ON_HOLD`, `REJECTED`) 모두에서 필수다. `HIRED` 또는 `REJECTED`만 Candidate 결과 안내 메일을 보낼 수 있으며, `ON_HOLD`에서는 결과 이메일을 보내지 않는다.
+
+## 9. State Transition Mapping
+
+| Trigger API 또는 Action | Actor | Preconditions | Candidate State Transition |
+| --- | --- | --- | --- |
+| `POST /api/mock/viewinter/assessments` | ViewinterHR Mock Adapter | 신규 Assessment Event | 초기 상태 → `AI_INTERVIEW_COMPLETED` |
+| `CALL_INTERVIEW_PLAN_ABILITY` 완료 | Hermes Agent | `AI_INTERVIEW_COMPLETED` | `AI_INTERVIEW_COMPLETED` → `INTERVIEW_PLAN_READY` |
+| `POST /api/candidates/{candidateId}/human-interview/confirm` | HR | `INTERVIEW_PLAN_READY` | `INTERVIEW_PLAN_READY` → `HUMAN_INTERVIEW_CONFIRMED` |
+| `POST /api/interviews/{interviewId}/schedule/search` | HR | `HUMAN_INTERVIEW_CONFIRMED` | `HUMAN_INTERVIEW_CONFIRMED` → `SCHEDULING` → `SLOT_PROPOSED` → `CANDIDATE_SELECTION_PENDING` |
+| `POST /api/mock/candidate/schedule-selections` 및 Calendar·Gmail 성공 | Candidate Mock Adapter / Hermes Action | `CANDIDATE_SELECTION_PENDING` | `CANDIDATE_SELECTION_PENDING` → `SCHEDULED` |
+| 사람 면접 완료 Event 또는 운영 기록 | HR / 운영 경계 | `SCHEDULED` | `SCHEDULED` → `INTERVIEW_COMPLETED` → `EVALUATION_PENDING` |
+| `SUMMARIZE_EVALUATIONS` 완료 | Hermes Agent | 모든 required Evaluation 존재 | `EVALUATION_PENDING` → `EVALUATION_SUMMARIZED` → `APPROVAL_PENDING` |
+| `POST /api/candidates/{candidateId}/approvals` | HR | `APPROVAL_PENDING` | `APPROVAL_PENDING` → `HIRED` / `ON_HOLD` / `REJECTED` |
+| `POST /api/candidates/{candidateId}/approvals/resume` | HR | `ON_HOLD` | `ON_HOLD` → `APPROVAL_PENDING` |
+
+`HIRED`, `REJECTED`는 Terminal State다. 중간 상태를 건너뛰는 전이는 허용하지 않으며, 특히 `INTERVIEW_PLAN_READY`에서 `SCHEDULED`로 직접 전이할 수 없다. `ON_HOLD`는 Terminal State가 아니지만 HR 전용 Resume API로만 복귀할 수 있다.
+
+## 10. Idempotency Strategy
+
+| 대상 작업 | Domain Boundary | Key / Unique Constraint | 중복 요청 처리 |
+| --- | --- | --- | --- |
+| Mock Assessment 수신 | `Assessment` | `externalAssessmentId`, `assessments.external_assessment_id UNIQUE` | 같은 payload는 기존 Assessment 반환, Workflow 재생성 금지 |
+| Candidate 시간 선택 | `ScheduleSlot` | `eventId`, `schedule_slots.candidate_selection_event_id UNIQUE` | 같은 payload는 선택 결과 반환, Slot 재선택·Event 재생성 금지 |
+| Calendar Event 생성 | `Interview` + `AgentAction` | `interviews.calendar_event_id UNIQUE`, `calendar:interview:{interviewId}` | 같은 Interview에 Event 하나만 생성 |
+| 일정 안내 Gmail 발송 | `AgentAction` | `schedule-email:interview:{interviewId}` | 같은 Interview에 일정 안내 한 번만 발송 |
+| Interviewer Evaluation 수신 | `Evaluation` | `eventId`, `evaluations.external_event_id UNIQUE`; `interview_assignment_id UNIQUE` | 같은 Event는 기존 Evaluation 반환, Assignment당 하나만 유지 |
+| 결과 안내 Gmail 발송 | `AgentAction` | `result-email:candidate:{candidateId}:{decision}` | 최종 Decision별 결과 안내 한 번만 발송 |
+
+`idempotencyKey`가 필요한 Action은 Side Effect가 있는 Action으로 한정하며, 순수 분석 Action에는 `null`을 허용한다. 결과 이메일은 HR이 `HIRED` 또는 `REJECTED`를 승인한 뒤에만 실행할 수 있다.
+
+## 11. MVP API Scope
+
+### In Scope
+
+- HR Dashboard 조회
+- Demo Seed Job·Interviewer 조회
+- Candidate List 및 Candidate Detail 조회
+- ViewinterHR Mock Assessment 수신
+- HR의 AgentRun 시작 및 Audit Log 조회
+- Interview Plan 조회
+- HR의 Human Interview / Interviewer 확정
+- 공통 가능시간 탐색, Slot 조회, Candidate Schedule Mock Event 처리
+- Interview·Interview Kit·Evaluation Summary 조회
+- Interviewer Evaluation Mock Event 처리
+- HR Approval, `ON_HOLD` Resume, Approval History 조회
+
+### Out of Scope
+
+- Job, Candidate, Interviewer의 전체 CRUD
+- Candidate 전용 Frontend 또는 Candidate Portal API
+- Interviewer 전용 Frontend 또는 Interviewer Portal API
+- 실제 ViewinterHR, HRIS, ATS API 계약 및 연동
+- 실제 Google Calendar, Gmail API 호출 구현
+- SMS, 카카오 알림톡, Offer Letter, 온보딩 관련 API
+- 완전 자동 합격·불합격 결정을 위한 Agent API
+- 인증·권한 시스템 전체 구현
+- 대량 목록을 위한 고도화된 검색·Pagination·정렬 API
+- 다단계 면접, 일정 재조율, 면접 취소 API
+
+## 12. Open Questions Before Implementation
+
+- 사람 면접 완료를 기록해 `SCHEDULED`에서 `INTERVIEW_COMPLETED`·`EVALUATION_PENDING`으로 전이하는 MVP Trigger를 HR UI Action으로 둘지, 별도 Mock Event로 둘지 결정이 필요하다. 현재 API 목록에는 이를 위한 Endpoint를 추가하지 않았다.
+- Evaluation은 Summary 생성 전 수정 가능하지만, 현재 단일 `externalEventId` 및 버전 이력 없음 제약에서 외부 시스템의 수정 Event를 어떤 식별자로 처리할지 결정이 필요하다. MVP Mock Event는 최초 제출과 동일 Event의 재전송만 명확히 보장한다.
+- `POST /api/interviews/{interviewId}/schedule/search`의 동기 Mock Calendar 방식은 데모에 적합하다. 실제 Google Calendar 연동 시 AgentRun 기반 비동기 처리로 전환할지 결정이 필요하다.
+- 동일 Human Interview Confirm 요청을 `200 OK`로 멱등 반환할 때 요청 본문 동일성 비교 기준과, 재확정·면접관 변경을 MVP에서 허용할지 결정이 필요하다.
+- Candidate 목록의 Pagination을 데모 시점부터 고정된 응답 형식으로 제공할지, 데이터 증가 시점에 추가할지 결정이 필요하다.
