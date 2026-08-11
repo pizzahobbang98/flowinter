@@ -1,3 +1,5 @@
 # Flowinter
 
-AI Recruiting Operations Agent를 위한 모노레포 프로젝트입니다.
+HR 담당자가 채용 운영 중 발생하는 지연, 병목, 담당자 미배정, 일정 문제와 처리 업무를 관리하는 채용 운영 시스템입니다.
+
+Flowinter는 AI 지원자 평가, 역량 점수화, AI 면접 질문·Interview Kit·면접 계획 생성 기능을 제공하지 않습니다. 자세한 제품·도메인 설계는 [docs](docs/)를 참고합니다.
