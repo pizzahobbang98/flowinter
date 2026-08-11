@@ -41,7 +41,7 @@ Candidate
 - **주요 필드**: `id`, `title`, `departmentName`, `jobCode`, `hiringManagerReference`, `requiredCompetencies`, `status`, `createdAt`, `updatedAt`
 - **관계**: 하나의 Job은 여러 Candidate를 가진다. Candidate의 Assessment와 InterviewPlan은 Job을 참조한다.
 - **생성 시점**: HR이 Candidate Workflow를 시작하기 전에 대상 포지션을 등록하거나 Mock 데이터와 함께 식별할 때 생성한다.
-- **변경 가능한 상태**: `ACTIVE`, `CLOSED`. MVP에서는 `ACTIVE` Job만 새 Workflow를 시작할 수 있다.
+- **변경 가능한 상태**: `OPEN`, `CLOSED`. MVP에서는 `OPEN` Job만 새 Workflow를 시작할 수 있다.
 - **책임**: 포지션명, 소속, 요구 역량 등 최소한의 직무 맥락을 제공한다. 지원자 평가 결과나 최종 채용 결정을 보관하지 않는다.
 
 ### 2.2 Candidate

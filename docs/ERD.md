@@ -192,6 +192,7 @@ erDiagram
   - `updated_at TIMESTAMPTZ NOT NULL`
 - **Foreign Key**: 없음
 - **Nullable 여부**: `department_name`, `job_code`는 MVP Mock 데이터에 없을 수 있어 Nullable
+- **상태값**: `OPEN`, `CLOSED`
 - **UNIQUE Constraint**: `job_code`는 값이 있는 경우 Unique 권장
 - **중요한 Index**: `idx_jobs_status(status)`
 - **관계**: `jobs 1:N candidates`
