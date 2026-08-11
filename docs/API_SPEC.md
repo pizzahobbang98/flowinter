@@ -72,7 +72,7 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 `POST /api/applications/{applicationId}/stage-transitions`는 HR의 명시적 단계 변경을 기록한다.
 
 - Application의 `currentStage`와 `currentStageEnteredAt`을 갱신한다.
-- 이전·새 단계와 변경 시각을 StageHistory에 기록한다.
+- 기존 단계 구간의 `exitedAt`을 설정하고, 새 StageHistory에 `stage`, `enteredAt`, `exitedAt = null`을 기록한다.
 - `HIRED`, `REJECTED`는 Application 종료 단계다.
 - HR이 `HIRED`, `REJECTED`로 전이시키는 것이 초기 MVP의 최종 의사결정이다. 별도 Decision Entity나 Decision 이력 API는 구현하지 않는다.
 - 일정 세부 상태, 면접관 배정 상태, WorkItem 완료 상태를 ApplicationStage 값으로 표현하지 않는다.

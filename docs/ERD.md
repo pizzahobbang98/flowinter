@@ -49,7 +49,7 @@ erDiagram
         UUID application_id FK
         VARCHAR stage
         TIMESTAMPTZ entered_at
-        TIMESTAMPTZ exited_at
+        TIMESTAMPTZ exited_at NULL
     }
 
     hr_work_items {
@@ -107,7 +107,9 @@ erDiagram
 - **Purpose**: Application 단계 변경의 원본 이력을 저장한다.
 - **Primary Key**: `id UUID`
 - **핵심 관계**: `application_id -> applications.id`
-- **개념 필드**: 단계, 진입 시각, 종료 시각, 변경 주체, 변경 사유.
+- **주요 Column**: `stage VARCHAR NOT NULL`, `entered_at TIMESTAMPTZ NOT NULL`, `exited_at TIMESTAMPTZ NULL`.
+- **의미**: 한 행은 하나의 Application이 하나의 단계에 머문 구간이다. `exited_at`이 `NULL`이면 현재 해당 단계에 머무르는 구간이며, 체류 시간은 종료 시각(진행 중이면 현재 시각)과 `entered_at`의 차이로 계산한다.
+- **향후 확장**: 변경 주체와 사유는 초기 StageHistory 물리 스키마에 포함하지 않으며, 필요 시 `ApplicationActivity` 또는 `AuditLog`로 관리한다.
 - **원칙**: Application의 `current_stage`, `current_stage_entered_at`은 빠른 조회를 위한 현재 값이다. 변경 이력과 단계 체류 시간의 원본은 StageHistory다.
 
 ### 3.5 hr_work_items

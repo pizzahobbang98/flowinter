@@ -56,8 +56,9 @@ MVP는 동적 RecruitmentPipeline Entity를 구현하지 않고 다음 고정 �
 
 - **Purpose**: Application의 단계 변경 이력을 기록한다.
 - **관계**: 하나의 Application은 여러 StageHistory를 가진다.
-- **책임**: 단계 진입·종료 시각, 변경 사유와 변경 주체를 남겨 체류 시간, 지연, 병목과 향후 SLA 계산의 근거를 제공한다.
+- **책임**: 하나의 Application이 하나의 단계에 머문 구간을 `stage`, `enteredAt`, `exitedAt`으로 보존한다. `exitedAt`이 `null`이면 현재 해당 단계에 머무르는 구간이며, 체류 시간은 종료 시각(진행 중이면 현재 시각)과 진입 시각의 차이로 계산한다.
 - **Source of Truth**: StageHistory가 실제 단계 변경 이력의 원본이다. Application의 `currentStage`, `currentStageEnteredAt`은 빠른 조회를 위한 현재 상태값이다.
+- **향후 확장**: 변경 주체와 사유는 초기 StageHistory 물리 스키마에 저장하지 않으며, 필요 시 `ApplicationActivity` 또는 `AuditLog`로 확장한다.
 
 ### 2.6 HRWorkItem
 
