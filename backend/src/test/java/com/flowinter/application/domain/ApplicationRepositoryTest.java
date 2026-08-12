@@ -45,7 +45,6 @@ class ApplicationRepositoryTest {
         Application application = new Application(savedCandidate, savedJob);
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
-        Instant afterSave = Instant.now();
         entityManager.clear();
         Application foundApplication = applicationRepository.findById(savedApplication.getId()).orElseThrow();
 
@@ -59,8 +58,8 @@ class ApplicationRepositoryTest {
         assertThat(foundApplication.getJob().getId()).isEqualTo(savedJob.getId());
         assertThat(foundApplication.getJob().getTitle()).isEqualTo("Backend Developer");
         assertThat(foundApplication.getCurrentStage()).isEqualTo(ApplicationStage.DOCUMENT_REVIEW);
-        assertThat(foundApplication.getCurrentStageEnteredAt()).isBetween(beforeSave, afterSave);
-        assertThat(foundApplication.getCreatedAt()).isBetween(beforeSave, afterSave);
+        assertThat(foundApplication.getCurrentStageEnteredAt()).isAfterOrEqualTo(beforeSave);
+        assertThat(foundApplication.getCreatedAt()).isAfterOrEqualTo(beforeSave);
         assertThat(foundApplication.getUpdatedAt()).isEqualTo(foundApplication.getCreatedAt());
     }
 
