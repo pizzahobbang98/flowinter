@@ -37,7 +37,7 @@ HR Dashboard
 
 - Candidate는 사람의 최소 정보로 식별한다.
 - HR은 Candidate와 Job을 연결하는 Application을 등록한다.
-- Candidate는 `HIRED`, `REJECTED`가 아닌 활성 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 등록할 수 없으며, 종료 Application은 보존한다. 이 규칙은 향후 Application Service 계층에서 검증한다.
+- Candidate는 `HIRED`, `REJECTED`가 아닌 활성 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 등록할 수 없으며, 종료 Application은 보존한다. 이 규칙은 Application Service에서 검증한다.
 - Application은 `DOCUMENT_REVIEW`에서 시작하고, 현재 단계 진입 시각을 기록한다.
 - 최초 단계 이력은 StageHistory에 기록한다.
 

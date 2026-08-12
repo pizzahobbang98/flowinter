@@ -101,7 +101,7 @@ erDiagram
 - **Foreign Key**: `candidate_id -> candidates.id`, `job_id -> jobs.id`
 - **Indexes**: `idx_applications_candidate_stage (candidate_id, current_stage)`, `idx_applications_job_stage (job_id, current_stage)`, `idx_applications_current_stage (current_stage)`
 - **관계**: StageHistory, HRWorkItem, Interview의 기준점이다.
-- **Domain Rule**: 재지원과 과거 지원 이력을 보존한다. Candidate는 `HIRED`, `REJECTED`가 아닌 현재 단계를 가진 활성 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없고, 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 같은 Candidate의 과거 재지원을 막는 Unique Constraint는 추가하지 않는다. 향후 Application Service가 `existsByCandidateIdAndCurrentStageIn(...)` 조회 결과로 생성 가능 여부를 판단한다.
+- **Domain Rule**: 재지원과 과거 지원 이력을 보존한다. Candidate는 `HIRED`, `REJECTED`가 아닌 현재 단계를 가진 활성 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없고, 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 같은 Candidate의 과거 재지원을 막는 Unique Constraint는 추가하지 않는다. Application Service가 `existsByCandidateIdAndCurrentStageIn(...)` 조회 결과로 생성 가능 여부를 판단한다.
 
 ### 3.4 stage_histories
 

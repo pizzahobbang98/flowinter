@@ -39,7 +39,7 @@ Flowinter v2 API는 HR 채용 운영을 위해 Candidate, Job, Application, Stag
 
 ### Active Application Rule
 
-Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application 생성은 비즈니스 규칙 위반이다. 종료 Application은 보존하며 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 초기 MVP는 이 규칙을 DB Unique Constraint 하나가 아니라 향후 Application Service 계층에서 검증한다.
+Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application 생성은 비즈니스 규칙 위반이다. 종료 Application은 보존하며 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 초기 MVP는 이 규칙을 DB Unique Constraint 하나가 아니라 Application Service 계층에서 검증한다.
 
 ## 3. Target Endpoint Summary
 

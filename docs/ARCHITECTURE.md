@@ -50,10 +50,11 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - Candidate
 - Application
 - StageHistory
+- Application Service (Application 생성 및 활성 Application 규칙 검증)
 
 아직 미구현:
 
-- Application Service 및 Application stage transition Service
+- Application stage transition Service
 - HRWorkItem
 - Interviewer Assignment
 - DB 기반 Recruitment Risk 입력 자동 생성
@@ -81,7 +82,7 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 
 ## 6. Operational Data Flow
 
-1. HR이 Candidate와 Job을 연결해 Application을 만든다. Candidate는 `HIRED`, `REJECTED`가 아닌 활성 Application을 동시에 하나만 가질 수 있으므로, Job이 달라도 기존 활성 Application이 있으면 생성할 수 없다. 종료 Application은 보존하며, 이 규칙은 향후 Application Service 계층에서 검증한다.
+1. Application Service는 Candidate와 Job을 연결해 Application을 만든다. Candidate는 `HIRED`, `REJECTED`가 아닌 활성 Application을 동시에 하나만 가질 수 있으므로, Job이 달라도 기존 활성 Application이 있으면 생성할 수 없다. 종료 Application은 보존하며, 이 규칙은 Application Service에서 검증한다.
 2. Application은 `DOCUMENT_REVIEW`와 최초 StageHistory를 가진다.
 3. HR은 단계별로 필요한 HRWorkItem을 확인·처리한다.
 4. 실제 사람 면접이 필요하면 Application을 `INTERVIEW`로 이동하고 Interview 운영 정보를 연결한다.
@@ -111,7 +112,7 @@ backend/
 └── .../interview/    # future human Interview domain
 ```
 
-HRWorkItem과 Interview 관련 모델, Application Service 및 단계 전이 Service는 아직 구현되지 않았다.
+HRWorkItem과 Interview 관련 모델, Application stage transition Service는 아직 구현되지 않았다.
 
 ### Hermes project plugin
 
