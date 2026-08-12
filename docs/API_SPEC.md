@@ -53,6 +53,7 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 | `/api/applications/{applicationId}/work-items` | Application에 필요한 HR 운영 업무 조회·관리 |
 | `/api/applications/{applicationId}/interviews` | 실제 사람 면접 운영 정보 조회·관리 |
 | `/api/recruitment-risks/analyze` | 채용 운영 리스크 분석 |
+| `/api/applications/{applicationId}/recruitment-risks/analyze` | Application DB 상태 기반 채용 운영 리스크 분석 |
 
 ## 4. Application Read Model
 
@@ -92,7 +93,11 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 
 ## 8. Recruitment Risk Analysis
 
-`POST /api/recruitment-risks/analyze`는 특정 Application Entity나 DB 조회에 연결하지 않은 채, 전달된 채용 운영 데이터를 Hermes Agent에 분석 요청하는 API다. 이 API는 면접 질문 추천 API가 아니며, 면접 질문·추천·가이드를 생성하지 않는다.
+두 API는 현재 함께 제공된다. 두 API 모두 면접 질문 추천 API가 아니며, 면접 질문·추천·가이드를 생성하지 않는다.
+
+### Existing Compatibility API
+
+`POST /api/recruitment-risks/analyze`는 특정 Application Entity나 DB 조회에 연결하지 않은 채, 전달된 채용 운영 데이터를 Hermes Agent에 분석 요청한다. 기존 E2E 호환을 위해 유지한다.
 
 ### Request
 
@@ -111,6 +116,10 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 | `hoursInCurrentStage` | integer | 필수, 0 이상 |
 | `pendingWorkItemCount` | integer | 필수, 0 이상 |
 | `interviewerAssigned` | boolean | 필수 |
+
+### Application DB-Based API
+
+`POST /api/applications/{applicationId}/recruitment-risks/analyze`는 Request Body 없이 path의 `applicationId`를 사용한다. Service 계층이 DB에서 RecruitmentRiskContext를 조립한 뒤 기존 Hermes 분석 경로를 재사용한다. 이 API는 기존 수동 입력 API를 대체하지 않는다.
 
 ### Response
 
@@ -131,6 +140,7 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 | --- | --- |
 | `200 OK` | 유효한 요청의 채용 운영 리스크 분석 결과 |
 | `400 Bad Request` | 필수 입력 누락, 공백 단계 값, 음수 시간 또는 음수 대기 업무 수 |
+| `404 Not Found` | Application DB 기반 API에서 `applicationId`에 해당하는 Application 없음 |
 | `502 Bad Gateway` | Hermes 또는 분석 결과 처리 실패 |
 
 ## 9. Explicitly Removed v1 APIs
