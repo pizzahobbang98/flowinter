@@ -55,11 +55,11 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - HRWorkItem Entity / Repository
 - InterviewerAssignment Entity / Repository
 - InterviewerAssignment Service (Application별 Assignment 존재 조회)
-- RecruitmentRiskContext Service (DB 기반 운영 상태 조립, Hermes 미연결)
+- RecruitmentRiskContext 기반 Recruitment Risk Service 분석 (DB Context → 기존 Hermes 분석 경로)
 
 아직 미구현:
 
-- Recruitment Risk가 RecruitmentRiskContext를 사용한 DB 기반 입력 자동 생성
+- applicationId 기반 Recruitment Risk REST API
 
 ## 4. Component Responsibilities
 

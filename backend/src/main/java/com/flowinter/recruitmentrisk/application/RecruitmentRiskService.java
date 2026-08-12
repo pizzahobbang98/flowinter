@@ -6,15 +6,34 @@ import com.flowinter.integration.hermes.HermesClient;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.UUID;
+
 @Service
 public class RecruitmentRiskService {
 
     private final HermesClient hermesClient;
     private final ObjectMapper objectMapper;
+    private final RecruitmentRiskContextService recruitmentRiskContextService;
 
-    public RecruitmentRiskService(HermesClient hermesClient, ObjectMapper objectMapper) {
+    public RecruitmentRiskService(
+            HermesClient hermesClient,
+            ObjectMapper objectMapper,
+            RecruitmentRiskContextService recruitmentRiskContextService
+    ) {
         this.hermesClient = hermesClient;
         this.objectMapper = objectMapper;
+        this.recruitmentRiskContextService = recruitmentRiskContextService;
+    }
+
+    public RecruitmentRiskResult analyze(UUID applicationId) {
+        RecruitmentRiskContext context = recruitmentRiskContextService.build(applicationId);
+
+        return analyze(new RecruitmentRiskRequest(
+                context.applicationStage().name(),
+                Math.toIntExact(context.hoursInCurrentStage()),
+                Math.toIntExact(context.pendingWorkItemCount()),
+                context.interviewerAssigned()
+        ));
     }
 
     public RecruitmentRiskResult analyze(RecruitmentRiskRequest request) {

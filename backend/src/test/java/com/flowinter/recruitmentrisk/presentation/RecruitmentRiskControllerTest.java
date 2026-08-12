@@ -73,7 +73,7 @@ class RecruitmentRiskControllerTest {
                                 """))
                 .andExpect(status().isBadRequest());
 
-        verify(recruitmentRiskService, never()).analyze(any());
+        verify(recruitmentRiskService, never()).analyze(any(RecruitmentRiskRequest.class));
     }
 
     @Test
