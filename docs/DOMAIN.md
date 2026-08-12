@@ -35,7 +35,7 @@ Job
 - **Purpose**: Candidate가 특정 Job에 지원한 한 건이며, 채용 운영의 핵심 Aggregate다.
 - **관계**: 하나의 Application은 하나의 Candidate와 하나의 Job을 참조한다. Candidate와 Job은 각각 여러 Application을 가질 수 있다.
 - **핵심 상태**: `currentStage`, `currentStageEnteredAt`.
-- **책임**: 현재 채용 단계, 단계 변경, 관련 HRWorkItem과 실제 사람 면접 운영의 기준점을 제공한다.
+- **책임**: 현재 채용 단계, Application Service가 처리하는 허용된 단계 변경, 관련 HRWorkItem과 실제 사람 면접 운영의 기준점을 제공한다.
 - **Domain Rule**: 재지원과 과거 지원 이력은 보존한다. Candidate는 동시에 하나의 활성 Application만 가질 수 있으며, 활성은 `HIRED`, `REJECTED`가 아닌 현재 단계를 뜻한다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없다. 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 이 규칙은 DB Unique Constraint가 아니라 Application Service가 `ApplicationRepository.existsByCandidateIdAndCurrentStageIn(...)`으로 확인해 생성 시 검증한다.
 
 ### 2.4 ApplicationStage
@@ -60,6 +60,7 @@ Java `ApplicationStage.isTerminal()`은 `HIRED`, `REJECTED`만 종료 상태로 
 - **관계**: 하나의 Application은 여러 StageHistory를 가진다.
 - **책임**: 하나의 Application이 하나의 단계에 머문 구간을 `stage`, `enteredAt`, `exitedAt`으로 보존한다. `exitedAt`이 `null`이면 현재 해당 단계에 머무르는 구간이며, 체류 시간은 종료 시각(진행 중이면 현재 시각)과 진입 시각의 차이로 계산한다.
 - **Source of Truth**: StageHistory가 실제 단계 변경 이력의 원본이다. Application의 `currentStage`, `currentStageEnteredAt`은 빠른 조회를 위한 현재 상태값이다.
+- **Current implementation**: Application Service의 stage transition은 현재 열린 StageHistory를 종료하고, 동일 timestamp로 다음 StageHistory와 Application의 현재 stage snapshot을 갱신한다.
 - **향후 확장**: 변경 주체와 사유는 초기 StageHistory 물리 스키마에 저장하지 않으며, 필요 시 `ApplicationActivity` 또는 `AuditLog`로 확장한다.
 
 ### 2.6 HRWorkItem

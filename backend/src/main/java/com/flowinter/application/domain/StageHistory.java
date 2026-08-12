@@ -46,6 +46,10 @@ public class StageHistory {
         this.enteredAt = enteredAt;
     }
 
+    public void exit(Instant exitedAt) {
+        this.exitedAt = exitedAt;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -75,6 +75,11 @@ public class Application {
         this.currentStageEnteredAt = currentStageEnteredAt;
     }
 
+    public void changeStage(ApplicationStage targetStage, Instant enteredAt) {
+        this.currentStage = targetStage;
+        this.currentStageEnteredAt = enteredAt;
+    }
+
     @PrePersist
     void setCreatedAndUpdatedAt() {
         Instant now = Instant.now();

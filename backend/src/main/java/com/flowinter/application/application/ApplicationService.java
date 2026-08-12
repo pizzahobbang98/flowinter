@@ -64,4 +64,41 @@ public class ApplicationService {
 
         return application;
     }
+
+    @Transactional
+    public Application transitionStage(UUID applicationId, ApplicationStage targetStage) {
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
+
+        if (!isAllowedTransition(application.getCurrentStage(), targetStage)) {
+            throw new InvalidApplicationStageTransitionException(
+                    application.getCurrentStage(), targetStage
+            );
+        }
+
+        StageHistory currentStageHistory = stageHistoryRepository
+                .findByApplicationIdAndExitedAtIsNull(applicationId)
+                .orElseThrow(() -> new OpenStageHistoryNotFoundException(applicationId));
+
+        Instant transitionedAt = Instant.now();
+        currentStageHistory.exit(transitionedAt);
+        stageHistoryRepository.save(new StageHistory(application, targetStage, transitionedAt));
+        application.changeStage(targetStage, transitionedAt);
+
+        return application;
+    }
+
+    private boolean isAllowedTransition(ApplicationStage currentStage, ApplicationStage targetStage) {
+        if (currentStage.isTerminal()) {
+            return false;
+        }
+
+        return switch (currentStage) {
+            case DOCUMENT_REVIEW -> targetStage == ApplicationStage.INTERVIEW;
+            case INTERVIEW -> targetStage == ApplicationStage.DECISION;
+            case DECISION -> targetStage == ApplicationStage.HIRED
+                    || targetStage == ApplicationStage.REJECTED;
+            case HIRED, REJECTED -> false;
+        };
+    }
 }

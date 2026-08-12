@@ -51,10 +51,10 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - Application
 - StageHistory
 - Application Service (Application 생성 및 활성 Application 규칙 검증)
+- Application stage transition Service
 
 아직 미구현:
 
-- Application stage transition Service
 - HRWorkItem
 - Interviewer Assignment
 - DB 기반 Recruitment Risk 입력 자동 생성
@@ -112,7 +112,7 @@ backend/
 └── .../interview/    # future human Interview domain
 ```
 
-HRWorkItem과 Interview 관련 모델, Application stage transition Service는 아직 구현되지 않았다.
+HRWorkItem과 Interview 관련 모델은 아직 구현되지 않았다.
 
 ### Hermes project plugin
 

@@ -17,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,6 +103,115 @@ class ApplicationServiceTest {
         createsNewApplicationWhenExistingApplicationIsTerminal(ApplicationStage.HIRED);
     }
 
+    @Test
+    void transitionsDocumentReviewToInterviewAndKeepsCurrentStageHistoryInSync() {
+        Application application = createApplication();
+        Instant previousEnteredAt = application.getCurrentStageEnteredAt();
+
+        Application transitionedApplication = applicationService.transitionStage(
+                application.getId(), ApplicationStage.INTERVIEW
+        );
+
+        assertThat(transitionedApplication.getCurrentStage()).isEqualTo(ApplicationStage.INTERVIEW);
+        assertThat(transitionedApplication.getCurrentStageEnteredAt()).isAfter(previousEnteredAt);
+        assertThat(stageHistoryRepository.findAll())
+                .filteredOn(history -> history.getApplication().getId().equals(application.getId()))
+                .filteredOn(history -> history.getStage() == ApplicationStage.DOCUMENT_REVIEW)
+                .singleElement()
+                .satisfies(history -> assertThat(history.getExitedAt())
+                        .isEqualTo(transitionedApplication.getCurrentStageEnteredAt()));
+        assertCurrentStageHistoryMatches(transitionedApplication);
+    }
+
+    @Test
+    void transitionsInterviewToDecision() {
+        Application application = transitionToInterview(createApplication());
+
+        Application transitionedApplication = applicationService.transitionStage(
+                application.getId(), ApplicationStage.DECISION
+        );
+
+        assertThat(transitionedApplication.getCurrentStage()).isEqualTo(ApplicationStage.DECISION);
+        assertCurrentStageHistoryMatches(transitionedApplication);
+    }
+
+    @Test
+    void transitionsDecisionToHired() {
+        Application application = transitionToDecision(createApplication());
+
+        Application transitionedApplication = applicationService.transitionStage(
+                application.getId(), ApplicationStage.HIRED
+        );
+
+        assertThat(transitionedApplication.getCurrentStage()).isEqualTo(ApplicationStage.HIRED);
+        assertCurrentStageHistoryMatches(transitionedApplication);
+    }
+
+    @Test
+    void transitionsDecisionToRejected() {
+        Application application = transitionToDecision(createApplication());
+
+        Application transitionedApplication = applicationService.transitionStage(
+                application.getId(), ApplicationStage.REJECTED
+        );
+
+        assertThat(transitionedApplication.getCurrentStage()).isEqualTo(ApplicationStage.REJECTED);
+        assertCurrentStageHistoryMatches(transitionedApplication);
+    }
+
+    @Test
+    void rejectsDocumentReviewToDecision() {
+        assertInvalidTransition(createApplication(), ApplicationStage.DECISION);
+    }
+
+    @Test
+    void rejectsDocumentReviewToHired() {
+        assertInvalidTransition(createApplication(), ApplicationStage.HIRED);
+    }
+
+    @Test
+    void rejectsInterviewToHired() {
+        assertInvalidTransition(transitionToInterview(createApplication()), ApplicationStage.HIRED);
+    }
+
+    @Test
+    void rejectsTransitionFromHired() {
+        assertInvalidTransition(transitionToHired(createApplication()), ApplicationStage.REJECTED);
+    }
+
+    @Test
+    void rejectsTransitionFromRejected() {
+        assertInvalidTransition(transitionToRejected(createApplication()), ApplicationStage.HIRED);
+    }
+
+    @Test
+    void rejectsTransitionToSameStage() {
+        assertInvalidTransition(transitionToInterview(createApplication()), ApplicationStage.INTERVIEW);
+    }
+
+    @Test
+    void rejectsMissingApplication() {
+        assertThatThrownBy(() -> applicationService.transitionStage(
+                UUID.randomUUID(), ApplicationStage.INTERVIEW
+        )).isInstanceOf(ApplicationNotFoundException.class);
+    }
+
+    @Test
+    void rejectsApplicationWithoutOpenStageHistory() {
+        Candidate candidate = saveCandidate();
+        Job job = saveJob("BE-001");
+        Application application = applicationRepository.saveAndFlush(new Application(
+                candidate,
+                job,
+                ApplicationStage.DOCUMENT_REVIEW,
+                Instant.parse("2026-08-12T00:00:00Z")
+        ));
+
+        assertThatThrownBy(() -> applicationService.transitionStage(
+                application.getId(), ApplicationStage.INTERVIEW
+        )).isInstanceOf(OpenStageHistoryNotFoundException.class);
+    }
+
     private void rejectsNewApplicationWhenCandidateHasActiveApplication(ApplicationStage stage) {
         Candidate candidate = saveCandidate();
         Job existingJob = saveJob("BE-001");
@@ -142,5 +252,50 @@ class ApplicationServiceTest {
         return jobRepository.saveAndFlush(
                 new Job("Backend Developer", "Platform", jobCode, JobStatus.OPEN)
         );
+    }
+
+    private Application createApplication() {
+        Candidate candidate = saveCandidate();
+        Job job = saveJob("BE-001");
+        return applicationService.create(candidate.getId(), job.getId());
+    }
+
+    private Application transitionToInterview(Application application) {
+        return applicationService.transitionStage(application.getId(), ApplicationStage.INTERVIEW);
+    }
+
+    private Application transitionToDecision(Application application) {
+        return applicationService.transitionStage(
+                transitionToInterview(application).getId(), ApplicationStage.DECISION
+        );
+    }
+
+    private Application transitionToHired(Application application) {
+        return applicationService.transitionStage(
+                transitionToDecision(application).getId(), ApplicationStage.HIRED
+        );
+    }
+
+    private Application transitionToRejected(Application application) {
+        return applicationService.transitionStage(
+                transitionToDecision(application).getId(), ApplicationStage.REJECTED
+        );
+    }
+
+    private void assertInvalidTransition(Application application, ApplicationStage targetStage) {
+        assertThatThrownBy(() -> applicationService.transitionStage(application.getId(), targetStage))
+                .isInstanceOf(InvalidApplicationStageTransitionException.class);
+    }
+
+    private void assertCurrentStageHistoryMatches(Application application) {
+        assertThat(stageHistoryRepository.findByApplicationIdAndExitedAtIsNull(application.getId()))
+                .hasValueSatisfying(history -> {
+                    assertThat(history.getStage()).isEqualTo(application.getCurrentStage());
+                    assertThat(history.getEnteredAt()).isEqualTo(application.getCurrentStageEnteredAt());
+                });
+        assertThat(stageHistoryRepository.findAll())
+                .filteredOn(history -> history.getApplication().getId().equals(application.getId()))
+                .filteredOn(history -> history.getExitedAt() == null)
+                .hasSize(1);
     }
 }
