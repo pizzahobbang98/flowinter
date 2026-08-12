@@ -68,7 +68,8 @@ Java `ApplicationStage.isTerminal()`은 `HIRED`, `REJECTED`만 종료 상태로 
 - **Purpose**: HR 담당자가 처리해야 할 채용 운영 업무를 표현한다.
 - **관계**: 하나의 Application은 여러 HRWorkItem을 가질 수 있다.
 - **예시**: 면접관 배정 필요, 일정 확정 필요, 피드백 미제출 확인, 결정 승인 필요.
-- **책임**: 어떤 지원 건에 어떤 운영 조치가 필요한지 드러낸다. 담당자, 기한, 차단 사유, SLA 같은 상세 필드는 향후 확장 시 구체화한다.
+- **Current implementation**: `id`, `application`, `type`, `status`, `createdAt`, `updatedAt`을 저장한다. `type`은 업무 유형 enum이 아직 확정되지 않아 문자열로 저장하며, status는 `PENDING`, `COMPLETED`를 사용한다.
+- **책임**: 어떤 지원 건에 어떤 운영 조치가 필요한지 드러낸다. `PENDING`인 HRWorkItem이 향후 해당 Application의 `pendingWorkItemCount` 대상이다. 담당자, 기한, 차단 사유, SLA 같은 상세 필드는 향후 확장 시 구체화한다.
 
 ### 2.7 Interview
 

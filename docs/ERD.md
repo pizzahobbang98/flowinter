@@ -55,6 +55,10 @@ erDiagram
     hr_work_items {
         UUID id PK
         UUID application_id FK
+        VARCHAR type
+        VARCHAR status
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
 
     interviews {
@@ -116,9 +120,14 @@ erDiagram
 ### 3.5 hr_work_items
 
 - **Purpose**: HR이 처리해야 할 운영 업무를 Application에 연결한다.
+- **Primary Key**: `id UUID`
 - **핵심 관계**: `application_id -> applications.id`
+- **주요 Column**: `type VARCHAR NOT NULL`, `status VARCHAR NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`.
+- **Status**: `PENDING`, `COMPLETED`. `PENDING`인 행이 향후 Application별 `pendingWorkItemCount`에 포함된다.
+- **Type**: 업무 유형 enum은 아직 확정하지 않아 문자열로 저장한다.
+- **Indexes**: `idx_hr_work_items_application_status (application_id, status)`는 Application별 pending 업무 count 조회를 지원한다.
 - **업무 예시**: 면접관 배정 필요, 일정 확정 필요, 피드백 미제출 확인, 결정 승인 필요.
-- **Scope**: 담당자, 기한, 차단 사유, 업무 상태의 상세 물리 컬럼은 아직 확정하지 않는다.
+- **Scope**: 담당자, 기한, 차단 사유와 자동 생성 규칙은 아직 구현하지 않는다.
 
 ### 3.6 interviews
 
