@@ -54,6 +54,7 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - Application stage transition Service
 - HRWorkItem Entity / Repository
 - InterviewerAssignment Entity / Repository
+- InterviewerAssignment Service (Application별 Assignment 존재 조회)
 
 아직 미구현:
 
@@ -130,7 +131,7 @@ Flowinter v2는 다음 v1 구성요소를 아키텍처 대상으로 사용하지
 
 ## 10. Future Extensions
 
-- InterviewerAssignment
+- Interviewer Entity와 InterviewerAssignment의 일정·역할·상태 상세 모델
 - SLA / Deadline
 - HR Action Queue의 상세 구현
 - Bottleneck Detector

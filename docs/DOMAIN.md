@@ -83,7 +83,8 @@ Java `ApplicationStage.isTerminal()`은 `HIRED`, `REJECTED`만 종료 상태로 
 - **Purpose**: 특정 Application의 실제 사람 면접에 면접관이 배정되었음을 저장한다.
 - **관계**: 하나의 Application은 여러 InterviewerAssignment를 가질 수 있으며, Assignment는 Application을 단방향으로 참조한다.
 - **Current implementation**: `id`, `application`, `interviewerReference`, `createdAt`, `updatedAt`을 저장한다. 별도 Interviewer Entity가 아직 없으므로 `interviewerReference` 문자열로 면접관을 식별한다.
-- **Scope**: Assignment 존재 여부 조회 기반만 제공한다. `interviewerAssigned` 계산 Service, Assignment 상태·역할·일정·자동 배정은 구현하지 않는다.
+- **Current implementation**: `InterviewerAssignmentService`는 Application 존재를 확인한 뒤 Assignment 존재 여부를 boolean으로 조회한다. 이 값은 아직 Recruitment Risk에 연결하지 않는다.
+- **Scope**: Assignment 상태·역할·일정·자동 배정은 구현하지 않는다.
 
 ## 3. Operational Principles
 
