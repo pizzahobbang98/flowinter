@@ -14,10 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,8 +31,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@Import(ApplicationService.class)
+@Import({ApplicationService.class, ApplicationServiceTest.FixedClockConfiguration.class})
 class ApplicationServiceTest {
+
+    private static final Instant FIXED_NOW = Instant.parse("2026-08-12T19:00:00Z");
 
     @Autowired
     private ApplicationService applicationService;
@@ -212,6 +219,52 @@ class ApplicationServiceTest {
         )).isInstanceOf(OpenStageHistoryNotFoundException.class);
     }
 
+    @Test
+    void calculatesExactlySeventyTwoHoursInCurrentStage() {
+        Application application = createApplicationAt(FIXED_NOW.minus(Duration.ofHours(72)), "BE-003");
+
+        assertThat(applicationService.calculateHoursInCurrentStage(application.getId())).isEqualTo(72);
+    }
+
+    @Test
+    void truncatesFractionalHoursInCurrentStage() {
+        Application application = createApplicationAt(
+                FIXED_NOW.minus(Duration.ofHours(72).plusMinutes(59)),
+                "BE-004"
+        );
+
+        assertThat(applicationService.calculateHoursInCurrentStage(application.getId())).isEqualTo(72);
+    }
+
+    @Test
+    void returnsZeroWhenCurrentStageWasEnteredAtCurrentTime() {
+        Application application = createApplicationAt(FIXED_NOW, "BE-005");
+
+        assertThat(applicationService.calculateHoursInCurrentStage(application.getId())).isZero();
+    }
+
+    @Test
+    void truncatesDurationsUnderOneHourToZero() {
+        Application application = createApplicationAt(FIXED_NOW.minus(Duration.ofMinutes(59)), "BE-006");
+
+        assertThat(applicationService.calculateHoursInCurrentStage(application.getId())).isZero();
+    }
+
+    @Test
+    void rejectsMissingApplicationWhenCalculatingHoursInCurrentStage() {
+        assertThatThrownBy(() -> applicationService.calculateHoursInCurrentStage(UUID.randomUUID()))
+                .isInstanceOf(ApplicationNotFoundException.class);
+    }
+
+    @Test
+    void rejectsFutureCurrentStageEnteredAt() {
+        Application application = createApplicationAt(FIXED_NOW.plusSeconds(1), "BE-007");
+
+        assertThatThrownBy(() -> applicationService.calculateHoursInCurrentStage(application.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Current stage enteredAt is in the future");
+    }
+
     private void rejectsNewApplicationWhenCandidateHasActiveApplication(ApplicationStage stage) {
         Candidate candidate = saveCandidate();
         Job existingJob = saveJob("BE-001");
@@ -260,6 +313,15 @@ class ApplicationServiceTest {
         return applicationService.create(candidate.getId(), job.getId());
     }
 
+    private Application createApplicationAt(Instant currentStageEnteredAt, String jobCode) {
+        return applicationRepository.saveAndFlush(new Application(
+                saveCandidate(),
+                saveJob(jobCode),
+                ApplicationStage.DOCUMENT_REVIEW,
+                currentStageEnteredAt
+        ));
+    }
+
     private Application transitionToInterview(Application application) {
         return applicationService.transitionStage(application.getId(), ApplicationStage.INTERVIEW);
     }
@@ -297,5 +359,14 @@ class ApplicationServiceTest {
                 .filteredOn(history -> history.getApplication().getId().equals(application.getId()))
                 .filteredOn(history -> history.getExitedAt() == null)
                 .hasSize(1);
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FixedClockConfiguration {
+
+        @Bean
+        Clock clock() {
+            return Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
+        }
     }
 }

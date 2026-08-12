@@ -12,6 +12,8 @@ import com.flowinter.job.domain.JobRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,17 +24,20 @@ public class ApplicationService {
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
     private final StageHistoryRepository stageHistoryRepository;
+    private final Clock clock;
 
     public ApplicationService(
             CandidateRepository candidateRepository,
             JobRepository jobRepository,
             ApplicationRepository applicationRepository,
-            StageHistoryRepository stageHistoryRepository
+            StageHistoryRepository stageHistoryRepository,
+            Clock clock
     ) {
         this.candidateRepository = candidateRepository;
         this.jobRepository = jobRepository;
         this.applicationRepository = applicationRepository;
         this.stageHistoryRepository = stageHistoryRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -86,6 +91,21 @@ public class ApplicationService {
         application.changeStage(targetStage, transitionedAt);
 
         return application;
+    }
+
+    @Transactional(readOnly = true)
+    public long calculateHoursInCurrentStage(UUID applicationId) {
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
+        Instant now = clock.instant();
+
+        if (application.getCurrentStageEnteredAt().isAfter(now)) {
+            throw new IllegalStateException(
+                    "Current stage enteredAt is in the future for application: " + applicationId
+            );
+        }
+
+        return Duration.between(application.getCurrentStageEnteredAt(), now).toHours();
     }
 
     private boolean isAllowedTransition(ApplicationStage currentStage, ApplicationStage targetStage) {
