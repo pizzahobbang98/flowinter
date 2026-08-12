@@ -52,6 +52,7 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 | `/api/applications/{applicationId}/stage-transitions` | HR의 단계 변경과 StageHistory 기록 |
 | `/api/applications/{applicationId}/work-items` | Application에 필요한 HR 운영 업무 조회·관리 |
 | `/api/applications/{applicationId}/interviews` | 실제 사람 면접 운영 정보 조회·관리 |
+| `/api/recruitment-risks/analyze` | 채용 운영 리스크 분석 |
 
 ## 4. Application Read Model
 
@@ -89,7 +90,50 @@ HRWorkItem은 Application에 연결된 운영 업무다. 예를 들어 면접관
 
 Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 다룬다. AI Interview Kit, AI 질문 추천, AI 평가 요약을 반환하거나 생성하지 않는다. InterviewerAssignment와 상세 일정 모델은 후속 설계 대상이다.
 
-## 8. Explicitly Removed v1 APIs
+## 8. Recruitment Risk Analysis
+
+`POST /api/recruitment-risks/analyze`는 특정 Application Entity나 DB 조회에 연결하지 않은 채, 전달된 채용 운영 데이터를 Hermes Agent에 분석 요청하는 API다. 이 API는 면접 질문 추천 API가 아니며, 면접 질문·추천·가이드를 생성하지 않는다.
+
+### Request
+
+```json
+{
+  "applicationStage": "INTERVIEW",
+  "hoursInCurrentStage": 72,
+  "pendingWorkItemCount": 3,
+  "interviewerAssigned": false
+}
+```
+
+| 필드 | 타입 | 규칙 |
+| --- | --- | --- |
+| `applicationStage` | string | 필수, 공백 불가 |
+| `hoursInCurrentStage` | integer | 필수, 0 이상 |
+| `pendingWorkItemCount` | integer | 필수, 0 이상 |
+| `interviewerAssigned` | boolean | 필수 |
+
+### Response
+
+성공 시 HTTP `200 OK`와 다음 구조를 반환한다.
+
+```json
+{
+  "riskLevel": "HIGH",
+  "issueType": "MULTIPLE_ISSUES",
+  "reason": "The application has multiple operational risks.",
+  "recommendedAction": "Assign an interviewer."
+}
+```
+
+`riskLevel`과 `issueType`은 필수 응답값이다. `reason`과 `recommendedAction`은 선택 응답값이며, 누락되거나 `null`이어도 성공 응답으로 처리한다.
+
+| HTTP 상태 | 의미 |
+| --- | --- |
+| `200 OK` | 유효한 요청의 채용 운영 리스크 분석 결과 |
+| `400 Bad Request` | 필수 입력 누락, 공백 단계 값, 음수 시간 또는 음수 대기 업무 수 |
+| `502 Bad Gateway` | Hermes 또는 분석 결과 처리 실패 |
+
+## 9. Explicitly Removed v1 APIs
 
 다음 v1 API와 관련 상태 전이는 Flowinter v2에서 제거한다.
 
@@ -101,7 +145,7 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 - Candidate 기반 AgentRun의 AI 평가·추천 Action API
 - `AI_INTERVIEW_COMPLETED`, `INTERVIEW_PLAN_READY`, `EVALUATION_SUMMARIZED` 전이
 
-## 9. Future API Extensions
+## 10. Future API Extensions
 
 - InterviewerAssignment
 - SLA / Deadline
@@ -112,7 +156,7 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 - 범용 ApplicationActivity / AuditLog
 - 필요 시 Decision 상세 이력 모델
 
-## 10. Open Questions Before Implementation
+## 11. Open Questions Before Implementation
 
 - Application 생성의 주체와 최소 입력값을 어느 API에서 확정할지 결정이 필요하다.
 - `DOCUMENT_REVIEW → INTERVIEW → DECISION` 외의 되돌림·보류 규칙을 Service 계층 설계 전에 확정해야 한다.
