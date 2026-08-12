@@ -1,0 +1,11 @@
+name: flowinter-agentria
+version: 1.0.0
+description: Flowinter recruitment operation risk analysis powered by Agentria Ability
+
+provides_tools:
+  - analyze_recruitment_risk
+
+requires_env:
+  - name: AGENTRIA_API_KEY
+    description: API key for the Flowinter Agentria Ability
+    secret: true

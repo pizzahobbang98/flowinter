@@ -95,6 +95,10 @@ backend/
 
 현재 구현된 Job Entity/Repository는 유지한다. 이 문서는 Candidate·Application 등의 구현이 이미 존재함을 의미하지 않는다.
 
+### Hermes project plugin
+
+Flowinter uses the project-local Hermes plugin at `.hermes/plugins/flowinter-agentria/`. Set `HERMES_ENABLE_PROJECT_PLUGINS=1` when running Hermes so it discovers the plugin. Plugin source is version controlled, while secrets, Hermes credentials, runtime session data, and global Hermes configuration are intentionally not version controlled.
+
 ## 9. Explicitly Excluded v1 Architecture
 
 Flowinter v2는 다음 v1 구성요소를 아키텍처 대상으로 사용하지 않는다.

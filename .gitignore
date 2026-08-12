@@ -2,6 +2,13 @@
 .env
 .env.local
 
+# Hermes project-plugin local artifacts (plugin source stays tracked)
+.hermes/plugins/**/__pycache__/
+.hermes/plugins/**/*.py[cod]
+.hermes/plugins/**/.env
+.hermes/plugins/**/.env.*
+.hermes/sessions/
+
 # JavaScript
 node_modules/
 .next/
