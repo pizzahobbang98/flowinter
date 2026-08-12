@@ -88,7 +88,7 @@ HRWorkItem은 Application에 연결된 운영 업무다. 예를 들어 면접관
 
 ## 7. Interview Contract
 
-Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 다룬다. AI Interview Kit, AI 질문 추천, AI 평가 요약을 반환하거나 생성하지 않는다. InterviewerAssignment와 상세 일정 모델은 후속 설계 대상이다.
+Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 다룬다. AI Interview Kit, AI 질문 추천, AI 평가 요약을 반환하거나 생성하지 않는다. InterviewerAssignment의 REST API와 상세 일정 모델은 후속 설계 대상이다.
 
 ## 8. Recruitment Risk Analysis
 
@@ -147,7 +147,7 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 
 ## 10. Future API Extensions
 
-- InterviewerAssignment
+- InterviewerAssignment REST API와 상세 일정 모델
 - SLA / Deadline
 - Action Queue 상세 조회·배정
 - Bottleneck Detector

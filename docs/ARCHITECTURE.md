@@ -53,10 +53,10 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - Application Service (Application 생성 및 활성 Application 규칙 검증)
 - Application stage transition Service
 - HRWorkItem Entity / Repository
+- InterviewerAssignment Entity / Repository
 
 아직 미구현:
 
-- Interviewer Assignment
 - DB 기반 Recruitment Risk 입력 자동 생성
 
 ## 4. Component Responsibilities
@@ -108,11 +108,11 @@ Calendar, 알림, HRIS/ATS 연동, Reminder, Escalation은 후속 확장이다. 
 backend/
 ├── .../job/          # implemented Job Entity / Repository
 ├── .../candidate/    # implemented Candidate Entity / Repository
-├── .../application/  # implemented Application, StageHistory, HRWorkItem Entity / Repository
+├── .../application/  # implemented Application, StageHistory, HRWorkItem, InterviewerAssignment Entity / Repository
 └── .../interview/    # future human Interview domain
 ```
 
-Interview 관련 모델은 아직 구현되지 않았다.
+Interview Entity와 일정 관련 모델은 아직 구현되지 않았다.
 
 ### Hermes project plugin
 

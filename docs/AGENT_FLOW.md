@@ -51,7 +51,7 @@ HR Dashboard
 
 - HR이 실제 사람 면접을 진행하기로 하면 Application을 `INTERVIEW` 단계로 옮긴다.
 - 변경은 StageHistory에 남긴다.
-- Interview는 Application에 속한다. 면접관 배정과 일정 세부 상태는 향후 InterviewerAssignment 및 일정 관리 확장으로 다룬다.
+- Interview는 Application에 속한다. InterviewerAssignment는 Application별 배정 존재 여부를 저장하며, 일정 세부 상태는 향후 일정 관리 확장으로 다룬다.
 
 ### Step 4. Decision Preparation
 
@@ -126,7 +126,7 @@ StageHistory
 
 ## 9. Future Extensions
 
-- InterviewerAssignment
+- Interviewer Entity와 InterviewerAssignment의 일정·역할·상태 상세 모델
 - SLA / Deadline
 - Action Queue 상세 모델
 - Bottleneck Detector

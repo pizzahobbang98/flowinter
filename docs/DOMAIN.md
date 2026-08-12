@@ -76,7 +76,14 @@ Java `ApplicationStage.isTerminal()`은 `HIRED`, `REJECTED`만 종료 상태로 
 - **Purpose**: AI 면접이 아닌 실제 사람 면접의 운영 정보를 관리한다.
 - **관계**: Interview는 하나의 Application에 속한다.
 - **책임**: Application의 `INTERVIEW` 단계에서 필요한 실제 면접 운영 정보를 제공한다.
-- **Future extension**: InterviewerAssignment와 일정 관리의 상세 모델은 후속 설계에서 연결한다.
+- **Future extension**: InterviewerAssignment의 일정·역할·상태와 일정 관리의 상세 모델은 후속 설계에서 연결한다.
+
+### 2.8 InterviewerAssignment
+
+- **Purpose**: 특정 Application의 실제 사람 면접에 면접관이 배정되었음을 저장한다.
+- **관계**: 하나의 Application은 여러 InterviewerAssignment를 가질 수 있으며, Assignment는 Application을 단방향으로 참조한다.
+- **Current implementation**: `id`, `application`, `interviewerReference`, `createdAt`, `updatedAt`을 저장한다. 별도 Interviewer Entity가 아직 없으므로 `interviewerReference` 문자열로 면접관을 식별한다.
+- **Scope**: Assignment 존재 여부 조회 기반만 제공한다. `interviewerAssigned` 계산 Service, Assignment 상태·역할·일정·자동 배정은 구현하지 않는다.
 
 ## 3. Operational Principles
 
@@ -90,7 +97,7 @@ Java `ApplicationStage.isTerminal()`은 `HIRED`, `REJECTED`만 종료 상태로 
 
 ## 4. Future Extensions
 
-- InterviewerAssignment
+- Interviewer Entity와 InterviewerAssignment의 일정·역할·상태 상세 모델
 - SLA / Deadline
 - HR Action Queue의 상세 상태와 담당자 모델
 - Bottleneck Detector

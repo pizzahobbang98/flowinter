@@ -14,6 +14,7 @@ erDiagram
     jobs ||--o{ applications : receives
     applications ||--o{ stage_histories : records
     applications ||--o{ hr_work_items : requires
+    applications ||--o{ interviewer_assignments : assigns
     applications ||--o{ interviews : operates
 
     candidates {
@@ -57,6 +58,14 @@ erDiagram
         UUID application_id FK
         VARCHAR type
         VARCHAR status
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    interviewer_assignments {
+        UUID id PK
+        UUID application_id FK
+        VARCHAR interviewer_reference
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
@@ -133,7 +142,17 @@ erDiagram
 
 - **Purpose**: AI 면접이 아닌 실제 사람 면접의 운영 정보를 Application 기준으로 관리한다.
 - **핵심 관계**: `application_id -> applications.id`
-- **Scope**: InterviewerAssignment 및 상세 일정 모델은 후속 확장으로 둔다.
+- **Scope**: InterviewerAssignment의 최소 저장 모델은 구현했으며, Interview Entity와 상세 일정 모델은 후속 확장으로 둔다.
+
+### 3.7 interviewer_assignments
+
+- **Purpose**: 실제 사람 면접에 필요한 면접관의 Application별 배정을 저장한다.
+- **Primary Key**: `id UUID`
+- **핵심 관계**: `application_id -> applications.id`
+- **주요 Column**: `interviewer_reference VARCHAR NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`.
+- **식별 방식**: 별도 Interviewer Entity가 아직 없어 `interviewer_reference` 문자열을 저장한다.
+- **Indexes**: `idx_interviewer_assignments_application (application_id)`는 Application별 Assignment 존재 여부 조회를 지원한다.
+- **Scope**: Assignment 상태, 역할, 우선순위, 일정·Calendar 식별자, 자동 배정은 구현하지 않는다.
 
 ## 4. ApplicationStage
 
@@ -155,12 +174,13 @@ MVP의 `applications.current_stage`와 StageHistory의 `stage`는 Java Enum과 `
 - Job은 Candidate 컬렉션이 아니라 Application 관계를 통해 지원 이력을 가진다.
 - Candidate의 Application/활성 Application 조회에는 `(candidate_id, current_stage)`, Job별 Application 조회에는 `(job_id, current_stage)`, stage 전역 조회에는 `(current_stage)` 인덱스를 사용한다.
 - `stage_histories.application_id`, `hr_work_items.application_id` 인덱스는 각 도메인의 조회 요구가 구현될 때 별도로 검토한다.
+- `interviewer_assignments.application_id`는 Application별 Assignment 존재 여부 조회를 위해 인덱싱한다.
 - StageHistory 체류 시간 분석을 위해 `application_id`와 진입 시각 기준 조회를 지원해야 한다.
 - Candidate 전역 단일 활성 Application 제약은 Service 계층에서 먼저 정의한다. 동일 Candidate·Job 조합으로 범위를 좁히지 않는다.
 
 ## 6. Future Extensions
 
-- InterviewerAssignment
+- Interviewer Entity와 InterviewerAssignment의 일정·역할·상태 상세 모델
 - SLA / Deadline
 - HR Action Queue의 상세 필드와 담당자 모델
 - Bottleneck Detector

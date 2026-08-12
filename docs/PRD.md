@@ -88,7 +88,7 @@ HRWorkItem은 다음과 같은 업무를 관리한다.
 - AI 평가 요약, 영상·음성·표정 평가
 - ViewinterHR 및 Viewinter Mock Assessment 연동
 - 동적 RecruitmentPipeline / PipelineStage 커스터마이징
-- InterviewerAssignment의 상세 구현
+- Interviewer Entity와 InterviewerAssignment의 일정·역할·상태 상세 구현
 - SLA / Deadline, Action Queue, Bottleneck Detector의 상세 구현
 - 자동 Reminder / Escalation
 - Candidate Portal, Interviewer Portal, 인증·권한 전체 구현
@@ -111,7 +111,7 @@ HRWorkItem은 다음과 같은 업무를 관리한다.
 
 ## 9. Future Extensions
 
-- InterviewerAssignment
+- Interviewer Entity와 InterviewerAssignment의 일정·역할·상태 상세 모델
 - SLA / Deadline
 - HR Action Queue의 상세 정책
 - Bottleneck Detector
