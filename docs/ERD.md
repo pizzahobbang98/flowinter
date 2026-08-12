@@ -99,8 +99,9 @@ erDiagram
   - `created_at TIMESTAMPTZ NOT NULL`
   - `updated_at TIMESTAMPTZ NOT NULL`
 - **Foreign Key**: `candidate_id -> candidates.id`, `job_id -> jobs.id`
+- **Indexes**: `idx_applications_candidate_stage (candidate_id, current_stage)`, `idx_applications_job_stage (job_id, current_stage)`, `idx_applications_current_stage (current_stage)`
 - **관계**: StageHistory, HRWorkItem, Interview의 기준점이다.
-- **Domain Rule**: 재지원과 과거 지원 이력을 보존한다. Candidate는 `HIRED`, `REJECTED`가 아닌 현재 단계를 가진 활성 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없고, 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 이 규칙은 향후 Application Service 계층에서 처리하며, 이 문서는 이를 위한 DB Unique Constraint 하나를 지금 추가하지 않는다.
+- **Domain Rule**: 재지원과 과거 지원 이력을 보존한다. Candidate는 `HIRED`, `REJECTED`가 아닌 현재 단계를 가진 활성 Application을 동시에 하나만 가질 수 있다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없고, 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 같은 Candidate의 과거 재지원을 막는 Unique Constraint는 추가하지 않는다. 향후 Application Service가 `existsByCandidateIdAndCurrentStageIn(...)` 조회 결과로 생성 가능 여부를 판단한다.
 
 ### 3.4 stage_histories
 
@@ -143,7 +144,8 @@ MVP의 `applications.current_stage`와 StageHistory의 `stage`는 Java Enum과 `
 
 - Candidate는 Job을 직접 참조하지 않고 Application을 통해 Job과 연결된다.
 - Job은 Candidate 컬렉션이 아니라 Application 관계를 통해 지원 이력을 가진다.
-- Application 목록과 병목 조회를 위해 향후 `applications.job_id`, `applications.current_stage`, `stage_histories.application_id`, `hr_work_items.application_id` 인덱스를 우선 검토한다.
+- Candidate의 Application/활성 Application 조회에는 `(candidate_id, current_stage)`, Job별 Application 조회에는 `(job_id, current_stage)`, stage 전역 조회에는 `(current_stage)` 인덱스를 사용한다.
+- `stage_histories.application_id`, `hr_work_items.application_id` 인덱스는 각 도메인의 조회 요구가 구현될 때 별도로 검토한다.
 - StageHistory 체류 시간 분석을 위해 `application_id`와 진입 시각 기준 조회를 지원해야 한다.
 - Candidate 전역 단일 활성 Application 제약은 Service 계층에서 먼저 정의한다. 동일 Candidate·Job 조합으로 범위를 좁히지 않는다.
 

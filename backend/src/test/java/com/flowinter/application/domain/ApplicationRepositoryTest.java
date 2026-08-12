@@ -10,11 +10,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+@DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
 class ApplicationRepositoryTest {
 
     @Autowired
@@ -30,7 +34,8 @@ class ApplicationRepositoryTest {
     private EntityManager entityManager;
 
     @Test
-    void savesAndFindsApplicationInPostgreSql() {
+    void savesCandidateJobAndApplicationWithRelationshipsAndTimestamps() {
+        Instant beforeSave = Instant.now();
         Job savedJob = jobRepository.saveAndFlush(
                 new Job("Backend Developer", "Platform", "BE-001", JobStatus.OPEN)
         );
@@ -40,15 +45,58 @@ class ApplicationRepositoryTest {
         Application application = new Application(savedCandidate, savedJob);
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
+        Instant afterSave = Instant.now();
         entityManager.clear();
         Application foundApplication = applicationRepository.findById(savedApplication.getId()).orElseThrow();
 
         assertThat(foundApplication.getId()).isEqualTo(savedApplication.getId());
+        assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
+                .isLoaded(foundApplication, "candidate")).isFalse();
+        assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
+                .isLoaded(foundApplication, "job")).isFalse();
         assertThat(foundApplication.getCandidate().getId()).isEqualTo(savedCandidate.getId());
+        assertThat(foundApplication.getCandidate().getName()).isEqualTo("김지원");
         assertThat(foundApplication.getJob().getId()).isEqualTo(savedJob.getId());
+        assertThat(foundApplication.getJob().getTitle()).isEqualTo("Backend Developer");
         assertThat(foundApplication.getCurrentStage()).isEqualTo(ApplicationStage.DOCUMENT_REVIEW);
-        assertThat(foundApplication.getCurrentStageEnteredAt()).isNotNull();
-        assertThat(foundApplication.getCreatedAt()).isNotNull();
-        assertThat(foundApplication.getUpdatedAt()).isNotNull();
+        assertThat(foundApplication.getCurrentStageEnteredAt()).isBetween(beforeSave, afterSave);
+        assertThat(foundApplication.getCreatedAt()).isBetween(beforeSave, afterSave);
+        assertThat(foundApplication.getUpdatedAt()).isEqualTo(foundApplication.getCreatedAt());
+    }
+
+    @Test
+    void allowsHistoricalApplicationsAndFindsTheSingleActiveApplication() {
+        Candidate candidate = candidateRepository.saveAndFlush(
+                new Candidate("강재환", "jaehwan.kang@example.test")
+        );
+        Job previousJob = jobRepository.saveAndFlush(
+                new Job("Backend Developer", "Platform", "BE-002", JobStatus.CLOSED)
+        );
+        Job currentJob = jobRepository.saveAndFlush(
+                new Job("AI Agent Developer", "AI", "AI-001", JobStatus.OPEN)
+        );
+        Instant previousStageEnteredAt = Instant.parse("2026-07-01T00:00:00Z");
+
+        applicationRepository.saveAndFlush(new Application(
+                candidate,
+                previousJob,
+                ApplicationStage.REJECTED,
+                previousStageEnteredAt
+        ));
+        applicationRepository.saveAndFlush(new Application(candidate, currentJob));
+        entityManager.clear();
+
+        assertThat(applicationRepository.findAll())
+                .filteredOn(application -> application.getCandidate().getId().equals(candidate.getId()))
+                .hasSize(2)
+                .extracting(Application::getCurrentStage)
+                .containsExactlyInAnyOrder(ApplicationStage.REJECTED, ApplicationStage.DOCUMENT_REVIEW);
+        assertThat(applicationRepository.existsByCandidateIdAndCurrentStageIn(
+                candidate.getId(),
+                ApplicationStage.activeStages()
+        )).isTrue();
+        assertThat(ApplicationStage.HIRED.isTerminal()).isTrue();
+        assertThat(ApplicationStage.REJECTED.isTerminal()).isTrue();
+        assertThat(ApplicationStage.INTERVIEW.isTerminal()).isFalse();
     }
 }

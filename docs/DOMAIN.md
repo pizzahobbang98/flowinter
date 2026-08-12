@@ -36,7 +36,7 @@ Job
 - **관계**: 하나의 Application은 하나의 Candidate와 하나의 Job을 참조한다. Candidate와 Job은 각각 여러 Application을 가질 수 있다.
 - **핵심 상태**: `currentStage`, `currentStageEnteredAt`.
 - **책임**: 현재 채용 단계, 단계 변경, 관련 HRWorkItem과 실제 사람 면접 운영의 기준점을 제공한다.
-- **Domain Rule**: 재지원과 과거 지원 이력은 보존한다. Candidate는 동시에 하나의 활성 Application만 가질 수 있으며, 활성은 `HIRED`, `REJECTED`가 아닌 현재 단계를 뜻한다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없다. 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 이 규칙은 향후 Application Service 계층에서 처리한다.
+- **Domain Rule**: 재지원과 과거 지원 이력은 보존한다. Candidate는 동시에 하나의 활성 Application만 가질 수 있으며, 활성은 `HIRED`, `REJECTED`가 아닌 현재 단계를 뜻한다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없다. 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 이 규칙은 DB Unique Constraint가 아니라 향후 Application Service가 `ApplicationRepository.existsByCandidateIdAndCurrentStageIn(...)`으로 확인한다. 이번 단계는 조회 기반만 제공하며 생성 차단 로직은 구현하지 않는다.
 
 ### 2.4 ApplicationStage
 
@@ -51,6 +51,8 @@ MVP는 동적 RecruitmentPipeline Entity를 구현하지 않고 다음 고정 �
 | `REJECTED` | 해당 Application의 불채용 종료 단계 |
 
 `DOCUMENT_REVIEW`는 AI 평가 완료를 전제로 하지 않는 초기 운영 단계를 뜻하므로 기존 `AI_INTERVIEW_COMPLETED`와 충돌하지 않는다. `HIRED`, `REJECTED`는 Candidate 전체가 아닌 Application의 종료 단계다.
+
+Java `ApplicationStage.isTerminal()`은 `HIRED`, `REJECTED`만 종료 상태로 판단하고, `activeStages()`는 `DOCUMENT_REVIEW`, `INTERVIEW`, `DECISION`을 반환한다. 향후 Application Service는 이 활성 단계 집합으로 Candidate의 기존 활성 Application 존재 여부를 확인한다.
 
 ### 2.5 StageHistory
 

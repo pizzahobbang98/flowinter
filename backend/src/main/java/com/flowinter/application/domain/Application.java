@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -20,7 +21,14 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "applications")
+@Table(
+        name = "applications",
+        indexes = {
+                @Index(name = "idx_applications_candidate_stage", columnList = "candidate_id,current_stage"),
+                @Index(name = "idx_applications_job_stage", columnList = "job_id,current_stage"),
+                @Index(name = "idx_applications_current_stage", columnList = "current_stage")
+        }
+)
 public class Application {
 
     @Id
@@ -52,10 +60,19 @@ public class Application {
     }
 
     public Application(Candidate candidate, Job job) {
+        this(candidate, job, ApplicationStage.DOCUMENT_REVIEW, Instant.now());
+    }
+
+    public Application(
+            Candidate candidate,
+            Job job,
+            ApplicationStage currentStage,
+            Instant currentStageEnteredAt
+    ) {
         this.candidate = candidate;
         this.job = job;
-        this.currentStage = ApplicationStage.DOCUMENT_REVIEW;
-        this.currentStageEnteredAt = Instant.now();
+        this.currentStage = currentStage;
+        this.currentStageEnteredAt = currentStageEnteredAt;
     }
 
     @PrePersist

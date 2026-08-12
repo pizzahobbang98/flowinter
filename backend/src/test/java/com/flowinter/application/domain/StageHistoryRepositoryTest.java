@@ -10,13 +10,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+@DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
 class StageHistoryRepositoryTest {
 
     @Autowired
@@ -35,7 +37,7 @@ class StageHistoryRepositoryTest {
     private EntityManager entityManager;
 
     @Test
-    void savesAndFindsCurrentStageHistoryInPostgreSql() {
+    void savesAndFindsCurrentStageHistory() {
         Job savedJob = jobRepository.saveAndFlush(
                 new Job("Backend Developer", "Platform", "BE-002", JobStatus.OPEN)
         );

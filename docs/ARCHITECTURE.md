@@ -4,6 +4,8 @@
 
 Flowinter v2는 HR 채용 운영 시스템이다. Spring Boot와 PostgreSQL은 Candidate, Job, Application, StageHistory, HRWorkItem, 실제 사람 Interview의 Source of Truth가 된다.
 
+이 문서는 v2 목표 아키텍처를 설명한다. 현재 구현 상태는 아래에 별도로 구분한다.
+
 시스템은 다음을 보장한다.
 
 - 사람(Candidate)과 지원 건(Application)을 분리한다.
@@ -39,6 +41,22 @@ PostgreSQL
 ```
 
 Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 연결하며, 현재 단계·단계 이력·운영 업무의 기준점이다.
+
+### Current implementation status
+
+현재 구현 완료:
+
+- Job
+- Candidate
+- Application
+- StageHistory
+
+아직 미구현:
+
+- Application Service 및 Application stage transition Service
+- HRWorkItem
+- Interviewer Assignment
+- DB 기반 Recruitment Risk 입력 자동 생성
 
 ## 4. Component Responsibilities
 
@@ -87,13 +105,13 @@ Calendar, 알림, HRIS/ATS 연동, Reminder, Escalation은 후속 확장이다. 
 
 ```text
 backend/
-├── .../job/          # existing Job Entity / Repository
-├── .../candidate/    # future Candidate domain
-├── .../application/  # future Application, StageHistory, HRWorkItem domain
+├── .../job/          # implemented Job Entity / Repository
+├── .../candidate/    # implemented Candidate Entity / Repository
+├── .../application/  # implemented Application and StageHistory Entity / Repository
 └── .../interview/    # future human Interview domain
 ```
 
-현재 구현된 Job Entity/Repository는 유지한다. 이 문서는 Candidate·Application 등의 구현이 이미 존재함을 의미하지 않는다.
+HRWorkItem과 Interview 관련 모델, Application Service 및 단계 전이 Service는 아직 구현되지 않았다.
 
 ### Hermes project plugin
 

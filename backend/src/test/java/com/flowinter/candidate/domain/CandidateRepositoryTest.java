@@ -5,11 +5,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+@DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
 class CandidateRepositoryTest {
 
     @Autowired
@@ -19,7 +21,7 @@ class CandidateRepositoryTest {
     private EntityManager entityManager;
 
     @Test
-    void savesAndFindsCandidateInPostgreSql() {
+    void savesAndFindsCandidate() {
         Candidate candidate = new Candidate("김지원", "j.support@example.test");
 
         Candidate savedCandidate = candidateRepository.saveAndFlush(candidate);
