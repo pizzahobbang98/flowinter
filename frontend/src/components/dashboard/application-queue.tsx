@@ -1,5 +1,6 @@
-import { RiskAnalysisAction } from "@/components/dashboard/risk-analysis-action";
+import { StageBadge } from "@/components/dashboard/stage-badge";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
+import { type KeyboardEvent } from "react";
 
 export function ApplicationQueue({
   applications,
@@ -27,7 +28,7 @@ export function ApplicationQueue({
         <p className="text-sm font-medium text-slate-500">{applications.length}명 진행 중</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-[960px] w-full border-collapse text-left">
+        <table className="min-w-[800px] w-full border-collapse text-left">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-6 py-3 font-semibold">지원자</th>
@@ -36,12 +37,11 @@ export function ApplicationQueue({
               <th className="px-6 py-3 font-semibold">현 단계 경과 시간</th>
               <th className="px-6 py-3 font-semibold">미처리 HR 업무</th>
               <th className="px-6 py-3 font-semibold">면접관</th>
-              <th className="px-6 py-3 font-semibold">AI 분석</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {applications.map((application) => (
-              <RiskAnalysisAction
+              <ApplicationQueueRow
                 application={application}
                 key={application.applicationId}
                 onOpenDetail={onOpenDetail}
@@ -51,5 +51,60 @@ export function ApplicationQueue({
         </table>
       </div>
     </section>
+  );
+}
+
+function ApplicationQueueRow({
+  application,
+  onOpenDetail,
+}: {
+  application: ApplicationOperationSummary;
+  onOpenDetail: (application: ApplicationOperationSummary) => void;
+}) {
+  const isDelayed = application.hoursInCurrentStage >= 48;
+
+  function handleRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onOpenDetail(application);
+    }
+  }
+
+  return (
+    <tr
+      aria-label={`${application.candidateName} 지원자 상세 보기`}
+      className="cursor-pointer hover:bg-slate-50/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600"
+      onClick={() => onOpenDetail(application)}
+      onKeyDown={handleRowKeyDown}
+      tabIndex={0}
+    >
+      <td className="px-6 py-4 text-sm font-semibold text-slate-900">{application.candidateName}</td>
+      <td className="px-6 py-4 text-sm text-slate-600">{application.jobTitle}</td>
+      <td className="px-6 py-4"><StageBadge stage={application.currentStage} /></td>
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
+          {application.hoursInCurrentStage}시간
+          {isDelayed && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">진행 지연</span>
+          )}
+        </div>
+      </td>
+      <td className="px-6 py-4 text-sm text-slate-700">
+        {application.pendingWorkItemCount === 0 ? "없음" : `${application.pendingWorkItemCount}건`}
+      </td>
+      <td className="px-6 py-4">
+        {application.currentStage === "INTERVIEW" ? (
+          <span className={application.interviewerAssigned
+            ? "inline-flex items-center gap-2 text-sm font-medium text-emerald-700"
+            : "inline-flex items-center gap-2 text-sm font-medium text-rose-700"}
+          >
+            <span aria-hidden="true" className={application.interviewerAssigned ? "h-2 w-2 rounded-full bg-emerald-500" : "h-2 w-2 rounded-full bg-rose-500"} />
+            {application.interviewerAssigned ? "배정 완료" : "배정 필요"}
+          </span>
+        ) : (
+          <span className="text-sm text-slate-500">해당 없음</span>
+        )}
+      </td>
+    </tr>
   );
 }
