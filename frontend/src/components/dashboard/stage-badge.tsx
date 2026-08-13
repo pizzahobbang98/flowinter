@@ -12,12 +12,16 @@ const stageStyles: Record<ApplicationStage, string> = {
   DECISION: "border-amber-200 bg-amber-50 text-amber-700",
 };
 
+export function getApplicationStageLabel(stage: ApplicationStage): string {
+  return stageLabels[stage];
+}
+
 export function StageBadge({ stage }: { stage: ApplicationStage }) {
   return (
     <span
       className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${stageStyles[stage]}`}
     >
-      {stageLabels[stage]}
+      {getApplicationStageLabel(stage)}
     </span>
   );
 }

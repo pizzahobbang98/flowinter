@@ -36,7 +36,7 @@ export function SummaryCards({
         >
           <div className="flex items-start justify-between gap-4">
             <p className="text-sm font-medium text-slate-600">{metric.label}</p>
-            <span aria-hidden="true" className="text-xl">{metric.icon}</span>
+            {metric.icon !== null && <span aria-hidden="true" className="text-xl">{metric.icon}</span>}
           </div>
           <p className="mt-4 text-3xl font-bold tracking-tight">{metric.value}</p>
           <p className="mt-2 text-sm text-slate-600">{metric.detail}</p>

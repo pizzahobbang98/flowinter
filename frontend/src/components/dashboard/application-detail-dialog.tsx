@@ -1,6 +1,6 @@
 "use client";
 
-import { StageBadge } from "@/components/dashboard/stage-badge";
+import { getApplicationStageLabel, StageBadge } from "@/components/dashboard/stage-badge";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import { useEffect } from "react";
 
@@ -14,7 +14,7 @@ export function ApplicationDetailDialog({
   const isDelayed = application.hoursInCurrentStage >= 48;
   const isUnassignedInterview = application.currentStage === "INTERVIEW" && !application.interviewerAssigned;
   const operationMessages = [
-    isDelayed ? "현재 단계에서 48시간 이상 경과했습니다." : null,
+    isDelayed ? `${getApplicationStageLabel(application.currentStage)} 단계에서 ${application.hoursInCurrentStage}시간이 경과했습니다.` : null,
     application.pendingWorkItemCount > 0 ? `미처리 HR 업무가 ${application.pendingWorkItemCount}건 있습니다.` : null,
     isUnassignedInterview ? "면접관 배정이 필요합니다." : null,
   ].filter((message): message is string => message !== null);
@@ -31,7 +31,7 @@ export function ApplicationDetailDialog({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-slate-950/40 p-0 sm:items-center sm:p-6" onClick={onClose} role="presentation">
+    <div className="fixed inset-0 z-50 flex items-end bg-slate-950/40 p-0 sm:items-center sm:justify-center sm:p-6" onClick={onClose} role="presentation">
       <section
         aria-labelledby="application-detail-title"
         aria-modal="true"
