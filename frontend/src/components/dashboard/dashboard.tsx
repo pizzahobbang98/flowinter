@@ -1,4 +1,5 @@
 import { DashboardInteractions } from "@/components/dashboard/dashboard-interactions";
+import { isInterviewerAssignmentRequired } from "@/lib/interviewer-assignment";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 
 const DELAYED_APPLICATION_THRESHOLD_HOURS = 48;
@@ -12,7 +13,10 @@ export function Dashboard({ applications }: { applications: ApplicationOperation
     0,
   );
   const unassignedInterviews = applications.filter(
-    (application) => application.currentStage === "INTERVIEW" && !application.interviewerAssigned,
+    (application) => isInterviewerAssignmentRequired(
+      application.currentStage,
+      application.interviewerAssigned,
+    ),
   ).length;
 
   return (

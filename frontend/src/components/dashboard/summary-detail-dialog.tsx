@@ -2,6 +2,7 @@
 
 import { StageBadge } from "@/components/dashboard/stage-badge";
 import type { SummaryKind } from "@/components/dashboard/summary-cards";
+import { getInterviewerAssignmentLabel } from "@/lib/interviewer-assignment";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import { useEffect } from "react";
 
@@ -104,7 +105,14 @@ export function SummaryDetailDialog({
                     {summaryKind !== "pendingWork" && <StageBadge stage={application.currentStage} />}
                     {summaryKind !== "pendingWork" && <span>{application.hoursInCurrentStage}시간</span>}
                     {summaryKind === "pendingWork" && <span>{application.pendingWorkItemCount}건</span>}
-                    {summaryKind === "unassignedInterview" && <span className="font-medium text-rose-700">면접관 배정 필요</span>}
+                    {summaryKind === "unassignedInterview" && (
+                      <span className="font-medium text-rose-700">
+                        {getInterviewerAssignmentLabel(
+                          application.currentStage,
+                          application.interviewerAssigned,
+                        )}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

@@ -5,6 +5,7 @@ import { ApplicationQueue } from "@/components/dashboard/application-queue";
 import { SummaryCards, type SummaryKind, type SummaryMetric } from "@/components/dashboard/summary-cards";
 import { SummaryDetailDialog } from "@/components/dashboard/summary-detail-dialog";
 import { WorkPriorityAnalysisAction } from "@/components/dashboard/work-priority-analysis-action";
+import { isInterviewerAssignmentRequired } from "@/lib/interviewer-assignment";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import { useState } from "react";
 
@@ -28,7 +29,10 @@ export function DashboardInteractions({
         case "pendingWork":
           return application.pendingWorkItemCount > 0;
         case "unassignedInterview":
-          return application.currentStage === "INTERVIEW" && !application.interviewerAssigned;
+          return isInterviewerAssignmentRequired(
+            application.currentStage,
+            application.interviewerAssigned,
+          );
       }
     });
   }

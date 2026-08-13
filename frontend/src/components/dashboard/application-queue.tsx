@@ -1,4 +1,8 @@
 import { StageBadge } from "@/components/dashboard/stage-badge";
+import {
+  getInterviewerAssignmentLabel,
+  isInterviewerAssignmentRequired,
+} from "@/lib/interviewer-assignment";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import { type KeyboardEvent } from "react";
 
@@ -62,6 +66,14 @@ function ApplicationQueueRow({
   onOpenDetail: (application: ApplicationOperationSummary) => void;
 }) {
   const isDelayed = application.hoursInCurrentStage >= 48;
+  const interviewerAssignmentLabel = getInterviewerAssignmentLabel(
+    application.currentStage,
+    application.interviewerAssigned,
+  );
+  const isInterviewerAssignmentNeeded = isInterviewerAssignmentRequired(
+    application.currentStage,
+    application.interviewerAssigned,
+  );
 
   function handleRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {
     if (event.key === "Enter" || event.key === " ") {
@@ -93,13 +105,13 @@ function ApplicationQueueRow({
         {application.pendingWorkItemCount === 0 ? "없음" : `${application.pendingWorkItemCount}건`}
       </td>
       <td className="px-6 py-4">
-        {application.currentStage === "INTERVIEW" ? (
-          <span className={application.interviewerAssigned
-            ? "inline-flex items-center gap-2 text-sm font-medium text-emerald-700"
-            : "inline-flex items-center gap-2 text-sm font-medium text-rose-700"}
+        {interviewerAssignmentLabel !== "해당 없음" ? (
+          <span className={isInterviewerAssignmentNeeded
+            ? "inline-flex items-center gap-2 text-sm font-medium text-rose-700"
+            : "inline-flex items-center gap-2 text-sm font-medium text-emerald-700"}
           >
-            <span aria-hidden="true" className={application.interviewerAssigned ? "h-2 w-2 rounded-full bg-emerald-500" : "h-2 w-2 rounded-full bg-rose-500"} />
-            {application.interviewerAssigned ? "배정 완료" : "배정 필요"}
+            <span aria-hidden="true" className={isInterviewerAssignmentNeeded ? "h-2 w-2 rounded-full bg-rose-500" : "h-2 w-2 rounded-full bg-emerald-500"} />
+            {interviewerAssignmentLabel}
           </span>
         ) : (
           <span className="text-sm text-slate-500">해당 없음</span>

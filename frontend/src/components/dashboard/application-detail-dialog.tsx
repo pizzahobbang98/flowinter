@@ -1,6 +1,10 @@
 "use client";
 
 import { getApplicationStageLabel, StageBadge } from "@/components/dashboard/stage-badge";
+import {
+  getInterviewerAssignmentLabel,
+  isInterviewerAssignmentRequired,
+} from "@/lib/interviewer-assignment";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import { useEffect } from "react";
 
@@ -12,7 +16,14 @@ export function ApplicationDetailDialog({
   onClose: () => void;
 }) {
   const isDelayed = application.hoursInCurrentStage >= 48;
-  const isUnassignedInterview = application.currentStage === "INTERVIEW" && !application.interviewerAssigned;
+  const isUnassignedInterview = isInterviewerAssignmentRequired(
+    application.currentStage,
+    application.interviewerAssigned,
+  );
+  const interviewerAssignmentLabel = getInterviewerAssignmentLabel(
+    application.currentStage,
+    application.interviewerAssigned,
+  );
   const operationMessages = [
     isDelayed ? `${getApplicationStageLabel(application.currentStage)} 단계에서 ${application.hoursInCurrentStage}시간이 경과했습니다.` : null,
     application.pendingWorkItemCount > 0 ? `미처리 HR 업무가 ${application.pendingWorkItemCount}건 있습니다.` : null,
@@ -65,7 +76,7 @@ export function ApplicationDetailDialog({
             </span>
           </DetailItem>
           <DetailItem label="미처리 HR 업무">{application.pendingWorkItemCount === 0 ? "없음" : `${application.pendingWorkItemCount}건`}</DetailItem>
-          <DetailItem label="면접관">{application.interviewerAssigned ? "배정 완료" : "배정 필요"}</DetailItem>
+          <DetailItem label="면접관">{interviewerAssignmentLabel}</DetailItem>
         </dl>
 
         <section className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-5" aria-labelledby="operation-status-title">

@@ -2,6 +2,11 @@
 
 import { analyzeRecruitmentWorkPriorities } from "@/lib/recruitment-work-priorities";
 import { StageBadge } from "@/components/dashboard/stage-badge";
+import { WorkPriorityDetailDialog } from "@/components/dashboard/work-priority-detail-dialog";
+import {
+  getInterviewerAssignmentLabel,
+  isInterviewerAssignmentRequired,
+} from "@/lib/interviewer-assignment";
 import type { RecruitmentWorkPriority } from "@/types/recruitment-work-priority";
 import type { RecruitmentWorkPriorityResult } from "@/types/recruitment-work-priority";
 import { useState } from "react";
@@ -11,6 +16,7 @@ type AnalysisState = "idle" | "loading" | "success" | "error";
 export function WorkPriorityAnalysisAction() {
   const [analysisState, setAnalysisState] = useState<AnalysisState>("idle");
   const [analysisResult, setAnalysisResult] = useState<RecruitmentWorkPriorityResult | null>(null);
+  const [selectedPriority, setSelectedPriority] = useState<RecruitmentWorkPriority | null>(null);
 
   async function handleAnalysis() {
     if (analysisState === "loading") {
@@ -19,6 +25,7 @@ export function WorkPriorityAnalysisAction() {
 
     setAnalysisState("loading");
     setAnalysisResult(null);
+    setSelectedPriority(null);
 
     try {
       const result = await analyzeRecruitmentWorkPriorities();
@@ -66,21 +73,38 @@ export function WorkPriorityAnalysisAction() {
         analysisResult.priorities.length === 0 ? (
           <p className="mt-5 text-sm font-medium text-slate-700">현재 우선 확인이 필요한 채용 업무가 없습니다.</p>
         ) : (
-          <WorkPriorityAnalysisResult result={analysisResult} />
+          <WorkPriorityAnalysisResult onSelectPriority={setSelectedPriority} result={analysisResult} />
         )
+      )}
+      {selectedPriority !== null && (
+        <WorkPriorityDetailDialog
+          onClose={() => setSelectedPriority(null)}
+          priority={selectedPriority}
+        />
       )}
     </section>
   );
 }
 
-function WorkPriorityAnalysisResult({ result }: { result: RecruitmentWorkPriorityResult }) {
+function WorkPriorityAnalysisResult({
+  result,
+  onSelectPriority,
+}: {
+  result: RecruitmentWorkPriorityResult;
+  onSelectPriority: (priority: RecruitmentWorkPriority) => void;
+}) {
   return (
     <section className="mt-6 border-t border-indigo-100 pt-5" aria-labelledby="work-priority-result-title">
       <h3 className="text-lg font-semibold text-slate-950" id="work-priority-result-title">오늘 먼저 확인할 업무</h3>
       <p className="mt-1 text-sm text-slate-600">현재 채용 진행 상황을 바탕으로 우선 확인하면 좋은 업무입니다.</p>
       <ol className="mt-5 space-y-4">
         {result.priorities.map((priority, index) => (
-          <WorkPriorityItem index={index + 1} key={priority.applicationId} priority={priority} />
+          <WorkPriorityItem
+            index={index + 1}
+            key={priority.applicationId}
+            onSelect={() => onSelectPriority(priority)}
+            priority={priority}
+          />
         ))}
       </ol>
       <p className="mt-5 border-t border-indigo-100 pt-4 text-xs leading-5 text-slate-600">
@@ -90,12 +114,33 @@ function WorkPriorityAnalysisResult({ result }: { result: RecruitmentWorkPriorit
   );
 }
 
-function WorkPriorityItem({ index, priority }: { index: number; priority: RecruitmentWorkPriority }) {
+function WorkPriorityItem({
+  index,
+  priority,
+  onSelect,
+}: {
+  index: number;
+  priority: RecruitmentWorkPriority;
+  onSelect: () => void;
+}) {
   const isDelayed = priority.hoursInCurrentStage >= 48;
-  const needsInterviewerAssignment = priority.currentStage === "INTERVIEW" && !priority.interviewerAssigned;
+  const interviewerAssignmentLabel = getInterviewerAssignmentLabel(
+    priority.currentStage,
+    priority.interviewerAssigned,
+  );
+  const isInterviewerAssignmentNeeded = isInterviewerAssignmentRequired(
+    priority.currentStage,
+    priority.interviewerAssigned,
+  );
 
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <li>
+      <button
+        aria-label={`${priority.candidateName} 지원 건 상세보기`}
+        className="w-full rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-indigo-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        onClick={onSelect}
+        type="button"
+      >
       <div className="flex items-start gap-4">
         <span aria-label={`${index}순위`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
           {index}
@@ -114,12 +159,12 @@ function WorkPriorityItem({ index, priority }: { index: number; priority: Recrui
                 미처리 HR 업무 {priority.pendingWorkItemCount}건
               </span>
             )}
-            {priority.currentStage === "INTERVIEW" && (
-              <span className={needsInterviewerAssignment
+            {interviewerAssignmentLabel !== "해당 없음" && (
+              <span className={isInterviewerAssignmentNeeded
                 ? "rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700"
                 : "rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700"}
               >
-                {needsInterviewerAssignment ? "면접관 배정 필요" : "면접관 배정 완료"}
+                {interviewerAssignmentLabel}
               </span>
             )}
           </div>
@@ -135,6 +180,7 @@ function WorkPriorityItem({ index, priority }: { index: number; priority: Recrui
           </div>
         </div>
       </div>
+      </button>
     </li>
   );
 }

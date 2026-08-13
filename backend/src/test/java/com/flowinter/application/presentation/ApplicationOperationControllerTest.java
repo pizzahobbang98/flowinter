@@ -1,8 +1,13 @@
 package com.flowinter.application.presentation;
 
+import com.flowinter.application.application.ApplicationNotFoundException;
+import com.flowinter.application.application.ApplicationPendingWorkItemQueryService;
+import com.flowinter.application.application.ApplicationPendingWorkItemsResponse;
 import com.flowinter.application.application.ApplicationOperationQueryService;
 import com.flowinter.application.application.ApplicationOperationSummary;
+import com.flowinter.application.application.PendingHRWorkItem;
 import com.flowinter.application.domain.ApplicationStage;
+import com.flowinter.application.domain.HRWorkItemStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -26,6 +31,9 @@ class ApplicationOperationControllerTest {
 
     @MockBean
     private ApplicationOperationQueryService applicationOperationQueryService;
+
+    @MockBean
+    private ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService;
 
     @Test
     void returnsActiveApplicationOperationSummaries() throws Exception {
@@ -55,5 +63,39 @@ class ApplicationOperationControllerTest {
                 .andExpect(jsonPath("$[0].interviewerAssigned").value(false));
 
         verify(applicationOperationQueryService).findActiveApplications();
+    }
+
+    @Test
+    void returnsOnlyPendingWorkItemsForAnApplication() throws Exception {
+        UUID applicationId = UUID.randomUUID();
+        UUID workItemId = UUID.randomUUID();
+        when(applicationPendingWorkItemQueryService.findPendingWorkItems(applicationId)).thenReturn(
+                new ApplicationPendingWorkItemsResponse(List.of(
+                        new PendingHRWorkItem(
+                                workItemId,
+                                "interviewer assignment",
+                                HRWorkItemStatus.PENDING
+                        )
+                ))
+        );
+
+        mockMvc.perform(get("/api/applications/{applicationId}/work-items", applicationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workItems[0].id").value(workItemId.toString()))
+                .andExpect(jsonPath("$.workItems[0].type").value("interviewer assignment"))
+                .andExpect(jsonPath("$.workItems[0].status").value("PENDING"));
+
+        verify(applicationPendingWorkItemQueryService).findPendingWorkItems(applicationId);
+    }
+
+    @Test
+    void returnsNotFoundForAnUnknownApplicationWhenLoadingWorkItems() throws Exception {
+        UUID applicationId = UUID.randomUUID();
+        when(applicationPendingWorkItemQueryService.findPendingWorkItems(applicationId))
+                .thenThrow(new ApplicationNotFoundException(applicationId));
+
+        mockMvc.perform(get("/api/applications/{applicationId}/work-items", applicationId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Application was not found."));
     }
 }

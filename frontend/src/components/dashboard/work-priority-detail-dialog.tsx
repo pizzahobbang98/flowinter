@@ -1,0 +1,167 @@
+"use client";
+
+import { getApplicationStageLabel, StageBadge } from "@/components/dashboard/stage-badge";
+import { getInterviewerAssignmentLabel } from "@/lib/interviewer-assignment";
+import { getPendingHRWorkItems } from "@/lib/pending-hr-work-items";
+import type { RecruitmentWorkPriority } from "@/types/recruitment-work-priority";
+import type { PendingHRWorkItem } from "@/types/pending-hr-work-item";
+import { useEffect, useState } from "react";
+
+type WorkItemsState = "loading" | "success" | "error";
+
+const workItemLabels: Record<string, string> = {
+  "interviewer assignment": "면접관 배정",
+  "schedule confirmation": "면접 일정 확인",
+  "feedback follow-up": "면접 피드백 확인",
+  "resume review": "이력서 검토",
+  "decision approval": "최종 결정 승인 확인",
+  "portfolio review": "포트폴리오 검토",
+  "technical profile check": "기술 프로필 확인",
+  "interview feedback request": "면접 피드백 요청",
+  "skills matrix review": "면접 평가표 확인",
+  "interview guide preparation": "면접 안내 준비",
+  "reference check": "추천인 확인",
+  "offer review": "처우 제안 검토",
+  "result notification": "결과 안내",
+};
+
+function getWorkItemLabel(type: string): string {
+  return workItemLabels[type] ?? "확인 필요 업무";
+}
+
+export function WorkPriorityDetailDialog({
+  priority,
+  onClose,
+}: {
+  priority: RecruitmentWorkPriority;
+  onClose: () => void;
+}) {
+  const [workItemsState, setWorkItemsState] = useState<WorkItemsState>("loading");
+  const [workItems, setWorkItems] = useState<PendingHRWorkItem[]>([]);
+  const isDelayed = priority.hoursInCurrentStage >= 48;
+  const interviewerAssignmentLabel = getInterviewerAssignmentLabel(
+    priority.currentStage,
+    priority.interviewerAssigned,
+  );
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    async function loadWorkItems() {
+      setWorkItemsState("loading");
+      try {
+        const response = await getPendingHRWorkItems(priority.applicationId);
+        if (!isCurrent) {
+          return;
+        }
+        setWorkItems(response.workItems);
+        setWorkItemsState("success");
+      } catch {
+        if (isCurrent) {
+          setWorkItemsState("error");
+        }
+      }
+    }
+
+    void loadWorkItems();
+    return () => {
+      isCurrent = false;
+    };
+  }, [priority.applicationId]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-slate-950/40 p-0 sm:items-center sm:justify-center sm:p-6" onClick={onClose} role="presentation">
+      <section
+        aria-labelledby="work-priority-detail-title"
+        aria-modal="true"
+        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl sm:max-w-2xl sm:rounded-2xl"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold tracking-[0.08em] text-indigo-700">우선 확인 업무</p>
+            <h2 className="mt-1 text-2xl font-bold text-slate-950" id="work-priority-detail-title">{priority.candidateName}</h2>
+            <p className="mt-1 text-sm font-medium text-slate-700">{priority.jobTitle}</p>
+          </div>
+          <button
+            aria-label="상세보기 닫기"
+            className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            onClick={onClose}
+            type="button"
+          >
+            닫기
+          </button>
+        </div>
+
+        <dl className="mt-7 grid gap-4 sm:grid-cols-2">
+          <DetailItem label="현재 단계"><StageBadge stage={priority.currentStage} /></DetailItem>
+          <DetailItem label="현 단계 경과 시간">{priority.hoursInCurrentStage}시간</DetailItem>
+          <DetailItem label="진행 상태">
+            <span className={isDelayed ? "font-semibold text-amber-800" : "font-semibold text-emerald-700"}>
+              {isDelayed ? "진행 지연" : "정상 진행"}
+            </span>
+          </DetailItem>
+          <DetailItem label="면접관 상태">{interviewerAssignmentLabel}</DetailItem>
+        </dl>
+
+        <section className="mt-7 grid gap-4 md:grid-cols-2" aria-label="우선 확인 근거">
+          <div className="rounded-xl bg-slate-50 p-5">
+            <h3 className="text-sm font-semibold text-slate-950">먼저 확인하면 좋은 이유</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{priority.reason}</p>
+          </div>
+          <div className="rounded-xl bg-indigo-50/70 p-5">
+            <h3 className="text-sm font-semibold text-indigo-800">권장 확인 사항</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{priority.recommendedAction}</p>
+          </div>
+        </section>
+
+        <section className="mt-7 rounded-xl border border-slate-200 p-5" aria-labelledby="pending-work-items-title">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="font-semibold text-slate-950" id="pending-work-items-title">미처리 HR 업무</h3>
+            <span className="text-sm font-semibold text-slate-700">{priority.pendingWorkItemCount}건</span>
+          </div>
+          {workItemsState === "loading" && (
+            <p className="mt-3 text-sm leading-6 text-slate-700">미처리 HR 업무를 불러오는 중입니다.</p>
+          )}
+          {workItemsState === "error" && (
+            <p className="mt-3 text-sm leading-6 text-rose-700">미처리 HR 업무를 불러오지 못했습니다. 다시 시도해주세요.</p>
+          )}
+          {workItemsState === "success" && workItems.length === 0 && (
+            <p className="mt-3 text-sm leading-6 text-slate-700">현재 미처리 HR 업무가 없습니다.</p>
+          )}
+          {workItemsState === "success" && workItems.length > 0 && (
+            <ul className="mt-4 space-y-3">
+              {workItems.map((workItem) => (
+                <li className="flex items-center justify-between gap-4 rounded-lg bg-slate-50 px-4 py-3" key={workItem.id}>
+                  <span className="text-sm font-medium text-slate-900">{getWorkItemLabel(workItem.type)}</span>
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">미처리</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </section>
+    </div>
+  );
+}
+
+function DetailItem({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 p-4">
+      <dt className="text-xs font-semibold tracking-wide text-slate-500">{label}</dt>
+      <dd className="mt-2 text-sm text-slate-900">{children}</dd>
+    </div>
+  );
+}

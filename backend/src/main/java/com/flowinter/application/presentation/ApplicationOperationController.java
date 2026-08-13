@@ -1,25 +1,53 @@
 package com.flowinter.application.presentation;
 
+import com.flowinter.application.application.ApplicationNotFoundException;
 import com.flowinter.application.application.ApplicationOperationQueryService;
 import com.flowinter.application.application.ApplicationOperationSummary;
+import com.flowinter.application.application.ApplicationPendingWorkItemQueryService;
+import com.flowinter.application.application.ApplicationPendingWorkItemsResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/applications")
 public class ApplicationOperationController {
 
     private final ApplicationOperationQueryService applicationOperationQueryService;
+    private final ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService;
 
-    public ApplicationOperationController(ApplicationOperationQueryService applicationOperationQueryService) {
+    public ApplicationOperationController(
+            ApplicationOperationQueryService applicationOperationQueryService,
+            ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService
+    ) {
         this.applicationOperationQueryService = applicationOperationQueryService;
+        this.applicationPendingWorkItemQueryService = applicationPendingWorkItemQueryService;
     }
 
     @GetMapping
     public List<ApplicationOperationSummary> findActiveApplications() {
         return applicationOperationQueryService.findActiveApplications();
+    }
+
+    @GetMapping("/{applicationId}/work-items")
+    public ApplicationPendingWorkItemsResponse findPendingWorkItems(
+            @PathVariable UUID applicationId
+    ) {
+        return applicationPendingWorkItemQueryService.findPendingWorkItems(applicationId);
+    }
+
+    @ExceptionHandler(ApplicationNotFoundException.class)
+    ProblemDetail handleApplicationNotFound(ApplicationNotFoundException exception) {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                "Application was not found."
+        );
     }
 }
