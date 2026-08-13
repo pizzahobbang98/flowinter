@@ -4,6 +4,7 @@ import { ApplicationDetailDialog } from "@/components/dashboard/application-deta
 import { ApplicationQueue } from "@/components/dashboard/application-queue";
 import { SummaryCards, type SummaryKind, type SummaryMetric } from "@/components/dashboard/summary-cards";
 import { SummaryDetailDialog } from "@/components/dashboard/summary-detail-dialog";
+import { WorkPriorityAnalysisAction } from "@/components/dashboard/work-priority-analysis-action";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import { useState } from "react";
 
@@ -41,6 +42,9 @@ export function DashboardInteractions({
     <>
       <div className="mt-8">
         <SummaryCards metrics={metrics} onSelect={setSelectedSummaryKind} />
+      </div>
+      <div className="mt-8">
+        <WorkPriorityAnalysisAction />
       </div>
       <div className="mt-8">
         <ApplicationQueue applications={applications} onOpenDetail={openApplicationDetail} />
