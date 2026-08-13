@@ -1,4 +1,5 @@
 import { StageBadge } from "@/components/dashboard/stage-badge";
+import { RiskAnalysisButton } from "@/components/dashboard/risk-analysis-button";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 
 function AssignmentStatus({ assigned }: { assigned: boolean }) {
@@ -35,7 +36,7 @@ export function ApplicationQueue({ applications }: { applications: ApplicationOp
         <p className="text-sm font-medium text-slate-500">{applications.length} active</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-[800px] w-full border-collapse text-left">
+        <table className="min-w-[960px] w-full border-collapse text-left">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-6 py-3 font-semibold">Candidate</th>
@@ -44,6 +45,7 @@ export function ApplicationQueue({ applications }: { applications: ApplicationOp
               <th className="px-6 py-3 font-semibold">Time in stage</th>
               <th className="px-6 py-3 font-semibold">Pending work</th>
               <th className="px-6 py-3 font-semibold">Interviewer</th>
+              <th className="px-6 py-3 font-semibold">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -70,6 +72,9 @@ export function ApplicationQueue({ applications }: { applications: ApplicationOp
                       : `${application.pendingWorkItemCount} pending`}
                   </td>
                   <td className="px-6 py-4"><AssignmentStatus assigned={application.interviewerAssigned} /></td>
+                  <td className="px-6 py-4">
+                    <RiskAnalysisButton applicationId={application.applicationId} />
+                  </td>
                 </tr>
               );
             })}

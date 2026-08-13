@@ -2,8 +2,8 @@ import type {
   ApplicationOperationSummary,
   ApplicationStage,
 } from "@/types/application-operation";
+import { getBackendBaseUrl } from "@/lib/backend";
 
-const DEFAULT_BACKEND_BASE_URL = "http://localhost:8080";
 const applicationStages: readonly ApplicationStage[] = [
   "DOCUMENT_REVIEW",
   "INTERVIEW",
@@ -32,8 +32,7 @@ function isApplicationOperationSummary(value: unknown): value is ApplicationOper
 }
 
 export async function getApplicationOperations(): Promise<ApplicationOperationSummary[]> {
-  const backendBaseUrl = process.env.BACKEND_BASE_URL ?? DEFAULT_BACKEND_BASE_URL;
-  const response = await fetch(`${backendBaseUrl}/api/applications`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/applications`, {
     cache: "no-store",
   });
 

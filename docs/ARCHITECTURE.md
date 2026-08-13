@@ -61,7 +61,7 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 
 아직 미구현:
 
-- applicationId 기반 Recruitment Risk API의 frontend 연결
+- Recruitment Risk 결과 카드 및 분석 이력 UI
 
 ## 4. Component Responsibilities
 
