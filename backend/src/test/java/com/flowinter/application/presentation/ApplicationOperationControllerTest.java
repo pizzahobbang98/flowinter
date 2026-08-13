@@ -34,6 +34,7 @@ class ApplicationOperationControllerTest {
                 new ApplicationOperationSummary(
                         applicationId,
                         "김지원",
+                        "j.support@example.test",
                         "Backend Engineer",
                         ApplicationStage.INTERVIEW,
                         73,
@@ -46,6 +47,7 @@ class ApplicationOperationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].applicationId").value(applicationId.toString()))
                 .andExpect(jsonPath("$[0].candidateName").value("김지원"))
+                .andExpect(jsonPath("$[0].candidateEmail").value("j.support@example.test"))
                 .andExpect(jsonPath("$[0].jobTitle").value("Backend Engineer"))
                 .andExpect(jsonPath("$[0].currentStage").value("INTERVIEW"))
                 .andExpect(jsonPath("$[0].hoursInCurrentStage").value(73))

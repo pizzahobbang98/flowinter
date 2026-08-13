@@ -7,6 +7,7 @@ import java.util.UUID;
 public record ApplicationOperationSummary(
         UUID applicationId,
         String candidateName,
+        String candidateEmail,
         String jobTitle,
         ApplicationStage currentStage,
         long hoursInCurrentStage,

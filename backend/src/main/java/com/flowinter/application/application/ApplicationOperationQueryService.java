@@ -41,6 +41,7 @@ public class ApplicationOperationQueryService {
         return new ApplicationOperationSummary(
                 application.getId(),
                 application.getCandidate().getName(),
+                application.getCandidate().getEmail(),
                 application.getJob().getTitle(),
                 application.getCurrentStage(),
                 applicationService.calculateHoursInCurrentStage(application),

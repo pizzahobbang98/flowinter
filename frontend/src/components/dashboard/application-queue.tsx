@@ -1,7 +1,13 @@
 import { RiskAnalysisAction } from "@/components/dashboard/risk-analysis-action";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 
-export function ApplicationQueue({ applications }: { applications: ApplicationOperationSummary[] }) {
+export function ApplicationQueue({
+  applications,
+  onOpenDetail,
+}: {
+  applications: ApplicationOperationSummary[];
+  onOpenDetail: (application: ApplicationOperationSummary) => void;
+}) {
   if (applications.length === 0) {
     return (
       <section className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
@@ -35,7 +41,11 @@ export function ApplicationQueue({ applications }: { applications: ApplicationOp
           </thead>
           <tbody className="divide-y divide-slate-100">
             {applications.map((application) => (
-              <RiskAnalysisAction application={application} key={application.applicationId} />
+              <RiskAnalysisAction
+                application={application}
+                key={application.applicationId}
+                onOpenDetail={onOpenDetail}
+              />
             ))}
           </tbody>
         </table>

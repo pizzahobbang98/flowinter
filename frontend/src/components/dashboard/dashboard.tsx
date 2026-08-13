@@ -1,5 +1,4 @@
-import { ApplicationQueue } from "@/components/dashboard/application-queue";
-import { SummaryCards } from "@/components/dashboard/summary-cards";
+import { DashboardInteractions } from "@/components/dashboard/dashboard-interactions";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 
 const DELAYED_APPLICATION_THRESHOLD_HOURS = 48;
@@ -30,20 +29,15 @@ export function Dashboard({ applications }: { applications: ApplicationOperation
           </p>
         </header>
 
-        <div className="mt-8">
-          <SummaryCards
-            metrics={[
-              { label: "진행 중 지원자", value: applications.length, detail: "현재 채용 절차 진행 중", icon: "◌", tone: "neutral" },
-              { label: "지연 지원자", value: delayedApplications, detail: "단계 체류 48시간 이상", icon: "◷", tone: "warning" },
-              { label: "처리 대기 업무", value: pendingWorkItems, detail: "미완료 운영 업무", icon: "✓", tone: "neutral" },
-              { label: "면접관 미배정", value: unassignedInterviews, detail: "면접 단계에서 면접관 미배정", icon: "!", tone: "attention" },
-            ]}
-          />
-        </div>
-
-        <div className="mt-8">
-          <ApplicationQueue applications={applications} />
-        </div>
+        <DashboardInteractions
+          applications={applications}
+          metrics={[
+            { id: "active", label: "진행 중 지원자", value: applications.length, detail: "현재 채용 절차 진행 중", icon: "◌", tone: "neutral" },
+            { id: "delayed", label: "지연 지원자", value: delayedApplications, detail: "단계 체류 48시간 이상", icon: "◷", tone: "warning" },
+            { id: "pendingWork", label: "처리 대기 업무", value: pendingWorkItems, detail: "미완료 운영 업무", icon: "✓", tone: "neutral" },
+            { id: "unassignedInterview", label: "면접관 미배정", value: unassignedInterviews, detail: "면접 단계에서 면접관 미배정", icon: "!", tone: "attention" },
+          ]}
+        />
       </div>
     </main>
   );

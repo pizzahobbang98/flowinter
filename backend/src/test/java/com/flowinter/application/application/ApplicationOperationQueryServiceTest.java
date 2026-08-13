@@ -127,6 +127,7 @@ class ApplicationOperationQueryServiceTest {
                 .isEqualTo(new ApplicationOperationSummary(
                         interviewApplication.getId(),
                         "김지원",
+                        "ops-001@example.test",
                         "Backend Engineer",
                         ApplicationStage.INTERVIEW,
                         73,
@@ -138,6 +139,7 @@ class ApplicationOperationQueryServiceTest {
                 .singleElement()
                 .satisfies(summary -> {
                     assertThat(summary.candidateName()).isEqualTo("이운영");
+                    assertThat(summary.candidateEmail()).isEqualTo("ops-002@example.test");
                     assertThat(summary.jobTitle()).isEqualTo("Product Manager");
                     assertThat(summary.pendingWorkItemCount()).isEqualTo(1);
                     assertThat(summary.interviewerAssigned()).isTrue();

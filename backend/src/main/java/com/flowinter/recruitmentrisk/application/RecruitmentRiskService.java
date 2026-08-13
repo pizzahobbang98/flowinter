@@ -67,6 +67,7 @@ public class RecruitmentRiskService {
                 interviewerAssigned: %s
 
                 After the tool returns, respond with JSON only, without a Markdown code fence. Use the tool result fields: riskLevel, issueType, reason, and recommendedAction.
+                Keep riskLevel and issueType as the tool result values. Write reason and recommendedAction in Korean.
                 """.formatted(
                 request.applicationStage(),
                 request.hoursInCurrentStage(),

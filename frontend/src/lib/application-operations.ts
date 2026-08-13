@@ -23,6 +23,7 @@ function isApplicationOperationSummary(value: unknown): value is ApplicationOper
   return (
     typeof summary.applicationId === "string" &&
     typeof summary.candidateName === "string" &&
+    typeof summary.candidateEmail === "string" &&
     typeof summary.jobTitle === "string" &&
     isApplicationStage(summary.currentStage) &&
     typeof summary.hoursInCurrentStage === "number" &&

@@ -60,7 +60,9 @@ class RecruitmentRiskServiceTest {
                 .contains("pendingWorkItemCount: 2")
                 .contains("interviewerAssigned: false")
                 .contains("Do not generate or recommend interview questions.")
-                .contains("Do not create an interview guide.");
+                .contains("Do not create an interview guide.")
+                .contains("Keep riskLevel and issueType as the tool result values.")
+                .contains("Write reason and recommendedAction in Korean.");
     }
 
     @Test

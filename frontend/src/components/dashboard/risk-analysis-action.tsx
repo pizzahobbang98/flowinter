@@ -5,7 +5,7 @@ import { StageBadge } from "@/components/dashboard/stage-badge";
 import { analyzeRecruitmentRisk } from "@/lib/recruitment-risks";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
 import type { RecruitmentRiskResult } from "@/types/recruitment-risk";
-import { useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useState } from "react";
 
 type AnalysisState = "idle" | "loading" | "success" | "error";
 
@@ -23,12 +23,20 @@ function AssignmentStatus({ assigned }: { assigned: boolean }) {
   );
 }
 
-export function RiskAnalysisAction({ application }: { application: ApplicationOperationSummary }) {
+export function RiskAnalysisAction({
+  application,
+  onOpenDetail,
+}: {
+  application: ApplicationOperationSummary;
+  onOpenDetail: (application: ApplicationOperationSummary) => void;
+}) {
   const [analysisState, setAnalysisState] = useState<AnalysisState>("idle");
   const [analysisResult, setAnalysisResult] = useState<RecruitmentRiskResult | null>(null);
   const isDelayed = application.hoursInCurrentStage >= 48;
 
-  async function handleAnalysis() {
+  async function handleAnalysis(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+
     if (analysisState === "loading") {
       return;
     }
@@ -45,9 +53,22 @@ export function RiskAnalysisAction({ application }: { application: ApplicationOp
     }
   }
 
+  function handleRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onOpenDetail(application);
+    }
+  }
+
   return (
     <>
-      <tr className="hover:bg-slate-50/80">
+      <tr
+        aria-label={`${application.candidateName} 지원자 상세 보기`}
+        className="cursor-pointer hover:bg-slate-50/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600"
+        onClick={() => onOpenDetail(application)}
+        onKeyDown={handleRowKeyDown}
+        tabIndex={0}
+      >
         <td className="px-6 py-4 text-sm font-semibold text-slate-900">{application.candidateName}</td>
         <td className="px-6 py-4 text-sm text-slate-600">{application.jobTitle}</td>
         <td className="px-6 py-4"><StageBadge stage={application.currentStage} /></td>
@@ -73,6 +94,7 @@ export function RiskAnalysisAction({ application }: { application: ApplicationOp
               className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300"
               disabled={analysisState === "loading"}
               onClick={handleAnalysis}
+              onKeyDown={(event) => event.stopPropagation()}
               type="button"
             >
               {analysisState === "loading"
