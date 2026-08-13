@@ -63,17 +63,19 @@ class RecruitmentWorkPriorityServiceTest {
                         "currentStage: INTERVIEW",
                         "hoursInCurrentStage: 73",
                         "pendingWorkItemCount: 3",
-                        "interviewerAssigned: false",
+                        "interviewerAssignmentStatus: NEEDS_ASSIGNMENT",
                         "applicationId: " + SECOND_APPLICATION_ID,
                         "candidateName: 이서연",
                         "jobTitle: Product Manager",
                         "currentStage: DECISION",
                         "hoursInCurrentStage: 12",
                         "pendingWorkItemCount: 1",
-                        "interviewerAssigned: true",
+                        "interviewerAssignmentStatus: NOT_APPLICABLE",
                         "You are not evaluating candidates.",
                         "Use only facts in the candidate context.",
-                        "Write reason and recommendedAction in natural Korean"
+                        "Write reason and recommendedAction in natural Korean",
+                        "must not be mentioned in reason or recommendedAction",
+                        "Do not instruct HR to complete an interview, move an application to another stage, or make a final decision."
                 );
     }
 
@@ -107,6 +109,81 @@ class RecruitmentWorkPriorityServiceTest {
                 .extracting(RecruitmentWorkPriority::applicationId)
                 .containsExactly(firstApplicationId);
         verify(hermesClient, times(1)).chat(org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void marksInterviewerAssignmentAsNotApplicableForDocumentReviewAndDecision() {
+        RecruitmentWorkPriorityCandidate documentReview = new RecruitmentWorkPriorityCandidate(
+                UUID.fromString("33333333-3333-3333-3333-333333333333"),
+                "서류검토",
+                "Data Engineer",
+                ApplicationStage.DOCUMENT_REVIEW,
+                12,
+                1,
+                false
+        );
+        RecruitmentWorkPriorityCandidate decision = new RecruitmentWorkPriorityCandidate(
+                UUID.fromString("44444444-4444-4444-4444-444444444444"),
+                "최종결정",
+                "Product Manager",
+                ApplicationStage.DECISION,
+                12,
+                1,
+                false
+        );
+        RecruitmentWorkPriorityCandidate interview = new RecruitmentWorkPriorityCandidate(
+                UUID.fromString("55555555-5555-5555-5555-555555555555"),
+                "면접진행",
+                "Backend Engineer",
+                ApplicationStage.INTERVIEW,
+                12,
+                1,
+                false
+        );
+        when(candidateService.findCandidates()).thenReturn(List.of(documentReview, decision, interview));
+        when(hermesClient.chat(org.mockito.ArgumentMatchers.anyString())).thenReturn("""
+                {"priorities":[{"applicationId":"33333333-3333-3333-3333-333333333333","reason":"미처리 HR 업무가 1건 있습니다.","recommendedAction":"남아 있는 HR 업무를 확인하세요."}]}
+                """);
+
+        recruitmentWorkPriorityService.analyzeToday();
+
+        ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+        verify(hermesClient).chat(prompt.capture());
+        assertThat(prompt.getValue())
+                .contains(
+                        "applicationId: 33333333-3333-3333-3333-333333333333",
+                        "applicationId: 44444444-4444-4444-4444-444444444444",
+                        "applicationId: 55555555-5555-5555-5555-555555555555"
+                );
+        assertThat(prompt.getValue())
+                .contains("""
+                        applicationId: 33333333-3333-3333-3333-333333333333
+                        candidateName: 서류검토
+                        jobTitle: Data Engineer
+                        currentStage: DOCUMENT_REVIEW
+                        hoursInCurrentStage: 12
+                        pendingWorkItemCount: 1
+                        interviewerAssignmentStatus: NOT_APPLICABLE
+                        """)
+                .contains("""
+                        applicationId: 44444444-4444-4444-4444-444444444444
+                        candidateName: 최종결정
+                        jobTitle: Product Manager
+                        currentStage: DECISION
+                        hoursInCurrentStage: 12
+                        pendingWorkItemCount: 1
+                        interviewerAssignmentStatus: NOT_APPLICABLE
+                        """)
+                .contains("""
+                        applicationId: 55555555-5555-5555-5555-555555555555
+                        candidateName: 면접진행
+                        jobTitle: Backend Engineer
+                        currentStage: INTERVIEW
+                        hoursInCurrentStage: 12
+                        pendingWorkItemCount: 1
+                        interviewerAssignmentStatus: NEEDS_ASSIGNMENT
+                        """)
+                .doesNotContain("interviewerAssigned:");
     }
 
     @Test

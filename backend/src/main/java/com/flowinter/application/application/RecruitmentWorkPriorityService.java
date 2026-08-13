@@ -3,6 +3,7 @@ package com.flowinter.application.application;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.flowinter.application.domain.ApplicationStage;
 import com.flowinter.integration.hermes.HermesClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,7 +62,7 @@ public class RecruitmentWorkPriorityService {
                         currentStage: %s
                         hoursInCurrentStage: %d
                         pendingWorkItemCount: %d
-                        interviewerAssigned: %s
+                        interviewerAssignmentStatus: %s
                         """.formatted(
                         candidate.applicationId(),
                         candidate.candidateName(),
@@ -69,7 +70,7 @@ public class RecruitmentWorkPriorityService {
                         candidate.currentStage(),
                         candidate.hoursInCurrentStage(),
                         candidate.pendingWorkItemCount(),
-                        candidate.interviewerAssigned()
+                        interviewerAssignmentStatus(candidate)
                 ))
                 .reduce((first, second) -> first + "\n" + second)
                 .orElseThrow();
@@ -80,6 +81,11 @@ public class RecruitmentWorkPriorityService {
                 Use only facts in the candidate context. Do not infer circumstances that are not provided.
                 Consider the current stage, hours in the current stage, pending HR work count, interviewer assignment, and whether multiple operational signals occur together. Do not sort only by hours in the current stage.
 
+                interviewerAssignmentStatus is applicable only when currentStage is INTERVIEW. NEEDS_ASSIGNMENT means an interviewer has not been assigned for an INTERVIEW application. ASSIGNED means an interviewer has been assigned for an INTERVIEW application. NOT_APPLICABLE means the application is not in INTERVIEW, so interviewer assignment is not an operational issue and must not be mentioned in reason or recommendedAction.
+
+                In reason, mention a stage delay only when hoursInCurrentStage is 48 or more. Mention pending HR work only when pendingWorkItemCount is greater than 0. Mention interviewer assignment only when interviewerAssignmentStatus is NEEDS_ASSIGNMENT.
+                Apply the same factual limits to recommendedAction. Recommend only checks or follow-up based on supplied facts. Do not instruct HR to complete an interview, move an application to another stage, or make a final decision.
+
                 Return JSON only, without a Markdown code fence, in this exact shape:
                 {"priorities":[{"applicationId":"UUID","reason":"natural Korean explanation","recommendedAction":"natural Korean HR follow-up action"}]}
 
@@ -89,6 +95,14 @@ public class RecruitmentWorkPriorityService {
                 Candidate context:
                 %s
                 """.formatted(candidateContext);
+    }
+
+    private String interviewerAssignmentStatus(RecruitmentWorkPriorityCandidate candidate) {
+        if (candidate.currentStage() != ApplicationStage.INTERVIEW) {
+            return "NOT_APPLICABLE";
+        }
+
+        return candidate.interviewerAssigned() ? "ASSIGNED" : "NEEDS_ASSIGNMENT";
     }
 
     private RecruitmentWorkPriorityResult parseResult(
