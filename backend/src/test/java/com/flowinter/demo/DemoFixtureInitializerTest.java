@@ -10,6 +10,7 @@ import com.flowinter.application.domain.ApplicationRepository;
 import com.flowinter.application.domain.ApplicationStage;
 import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.application.domain.InterviewerProfileRepository;
+import com.flowinter.application.domain.InterviewerAssignmentRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.JobRepository;
@@ -61,6 +62,9 @@ class DemoFixtureInitializerTest {
 
     @Autowired
     private InterviewerProfileRepository interviewerProfileRepository;
+
+    @Autowired
+    private InterviewerAssignmentRepository interviewerAssignmentRepository;
 
     @Autowired
     private ApplicationService applicationService;
@@ -115,6 +119,28 @@ class DemoFixtureInitializerTest {
                 .anyMatch(count -> count >= 2);
         assertThat(hrWorkItemRepository.count()).isEqualTo(26);
         assertThat(interviewerProfileRepository.count()).isEqualTo(13);
+        Application normalInterview = applicationRepository.findByCandidateIdAndJobId(
+                candidateRepository.findByEmail("demo.park.minsu@flowinter.test").orElseThrow().getId(),
+                jobRepository.findByJobCode("DEMO-BE-001").orElseThrow().getId()
+        ).orElseThrow();
+        Application aiCalendarInterview = applicationRepository.findByCandidateIdAndJobId(
+                candidateRepository.findByEmail("demo.seojun@flowinter.test").orElseThrow().getId(),
+                jobRepository.findByJobCode("DEMO-AI-001").orElseThrow().getId()
+        ).orElseThrow();
+        assertThat(interviewerAssignmentRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(
+                normalInterview.getId()
+        )).extracting(assignment -> assignment.getInterviewerProfile().getEmail())
+                .containsExactlyInAnyOrder(
+                        "demo.backend.lead@flowinter.test",
+                        "demo.backend.senior@flowinter.test"
+                );
+        assertThat(interviewerAssignmentRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(
+                aiCalendarInterview.getId()
+        )).extracting(assignment -> assignment.getInterviewerProfile().getEmail())
+                .containsExactlyInAnyOrder(
+                        "demo.ai.lead@flowinter.test",
+                        "demo.ml.engineer@flowinter.test"
+                );
         assertThat(activeApplications)
                 .filteredOn(summary -> summary.currentStage() == ApplicationStage.INTERVIEW)
                 .filteredOn(ApplicationOperationSummary::interviewerAssigned)
@@ -139,6 +165,12 @@ class DemoFixtureInitializerTest {
         assertThat(applicationRepository.count()).isEqualTo(35);
         assertThat(hrWorkItemRepository.count()).isEqualTo(26);
         assertThat(interviewerProfileRepository.count()).isEqualTo(13);
+        assertThat(interviewerAssignmentRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(
+                normalInterview.getId()
+        )).hasSize(2);
+        assertThat(interviewerAssignmentRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(
+                aiCalendarInterview.getId()
+        )).hasSize(2);
         assertThat(hrWorkItemService.countPending(riskApplication.getId())).isEqualTo(3);
     }
 

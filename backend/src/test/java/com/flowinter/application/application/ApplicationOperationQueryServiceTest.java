@@ -8,6 +8,8 @@ import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.application.domain.HRWorkItemStatus;
 import com.flowinter.application.domain.InterviewerAssignment;
 import com.flowinter.application.domain.InterviewerAssignmentRepository;
+import com.flowinter.application.domain.InterviewerProfile;
+import com.flowinter.application.domain.InterviewerProfileRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.Job;
@@ -62,6 +64,9 @@ class ApplicationOperationQueryServiceTest {
     @Autowired
     private InterviewerAssignmentRepository interviewerAssignmentRepository;
 
+    @Autowired
+    private InterviewerProfileRepository interviewerProfileRepository;
+
     @Test
     void returnsActiveApplicationsWithTheirOwnOperationalStateAndExcludesTerminalApplications() {
         Application interviewApplication = createApplication(
@@ -84,9 +89,12 @@ class ApplicationOperationQueryServiceTest {
                 FIXED_NOW.minus(Duration.ofHours(4))
         );
         saveWorkItem(decisionApplication, HRWorkItemStatus.PENDING);
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(decisionApplication, "interviewer-001")
-        );
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(
+                decisionApplication,
+                interviewerProfileRepository.saveAndFlush(new InterviewerProfile(
+                        "Interviewer", "interviewer-001@example.test", "Operations", "Operator", true
+                ))
+        ));
 
         Application documentReviewApplication = createApplication(
                 "박서류",

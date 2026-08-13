@@ -51,6 +51,8 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 | `/api/applications/{applicationId}` | Application, Candidate, Job, 현재 단계, 열린 업무, 실제 면접 현황 조회 |
 | `/api/applications/{applicationId}/stage-transitions` | HR의 단계 변경과 StageHistory 기록 |
 | `/api/applications/{applicationId}/work-items` | Application에 필요한 HR 운영 업무 조회·관리 |
+| `/api/applications/{applicationId}/interviewer-candidates` | 대상 팀의 면접 가능 구성원 Directory 조회 |
+| `/api/applications/{applicationId}/interviewers` | 팀이 확정한 면접관 조회 |
 | `/api/applications/{applicationId}/interviews` | 실제 사람 면접 운영 정보 조회·관리 |
 | `/api/recruitment-risks/analyze` | 채용 운영 리스크 분석 |
 | `/api/applications/{applicationId}/recruitment-risks/analyze` | Application DB 상태 기반 채용 운영 리스크 분석 |
@@ -90,7 +92,7 @@ HRWorkItem은 Application에 연결된 운영 업무다. 예를 들어 면접관
 
 ## 7. Interview Contract
 
-Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 다룬다. AI Interview Kit, AI 질문 추천, AI 평가 요약을 반환하거나 생성하지 않는다. InterviewerAssignment의 REST API와 상세 일정 모델은 후속 설계 대상이다.
+면접관 선정은 채용 대상 팀의 책임이다. Flowinter는 팀이 확정한 `InterviewerAssignment`를 운영 데이터로 관리하며, HR은 확정 면접관을 확인한 뒤 일정 조율을 담당한다. `GET /api/applications/{applicationId}/interviewer-candidates`는 대상 팀의 `interviewerEligible=true` 구성원 Directory 조회용이며 HR의 선택 후보 목록이 아니다. `GET /api/applications/{applicationId}/interviewers`는 실제 확정 Assignment만 반환한다. 면접관 배정·변경 API와 Calendar 일정 모델은 후속 설계 대상이다.
 
 ## 8. Recruitment Risk Analysis
 

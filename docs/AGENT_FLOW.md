@@ -25,7 +25,8 @@ HR Dashboard
 
 | 주체 | 책임 | 할 수 없는 일 |
 | --- | --- | --- |
-| HR | 단계 변경, 업무 처리·배정, 실제 사람 면접 운영, 최종 채용 결정 | 자동화에 최종 채용 결정을 위임 |
+| HR | 단계 변경, 업무 처리·배정, 확정 면접관 확인 및 일정 조율, 최종 채용 결정 | 팀을 대신해 면접관을 선정하거나 자동화에 최종 채용 결정을 위임 |
+| 채용 대상 팀 | 면접관 선정 및 확정 | HR에게 면접관 선정 책임 전가 |
 | Spring Boot | Application, StageHistory, HRWorkItem, Interview의 Source of Truth와 Domain Rule 검증 | 지원자 역량 평가·점수화·AI 추천 |
 | Candidate | 지원 건의 대상인 사람 | Flowinter MVP Frontend 사용 |
 | Interviewer | 실제 사람 면접에 참여 | AI 면접관 역할 수행 |
@@ -51,7 +52,7 @@ HR Dashboard
 
 - HR이 실제 사람 면접을 진행하기로 하면 Application을 `INTERVIEW` 단계로 옮긴다.
 - 변경은 StageHistory에 남긴다.
-- Interview는 Application에 속한다. InterviewerAssignment는 Application별 배정 존재 여부를 저장하며, 일정 세부 상태는 향후 일정 관리 확장으로 다룬다.
+- Interview는 Application에 속한다. 채용 대상 팀이 확정한 InterviewerAssignment는 Application과 InterviewerProfile의 관계로 저장하며, HR은 이를 확인해 일정 조율을 수행한다. 일정 세부 상태는 향후 일정 관리 확장으로 다룬다.
 
 ### Step 4. Decision Preparation
 

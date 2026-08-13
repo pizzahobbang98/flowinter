@@ -3,6 +3,8 @@ package com.flowinter.application.presentation;
 import com.flowinter.application.application.ApplicationNotFoundException;
 import com.flowinter.application.application.ApplicationInterviewerCandidateQueryService;
 import com.flowinter.application.application.ApplicationInterviewerCandidatesResponse;
+import com.flowinter.application.application.ApplicationInterviewerQueryService;
+import com.flowinter.application.application.ApplicationInterviewersResponse;
 import com.flowinter.application.application.ApplicationOperationQueryService;
 import com.flowinter.application.application.ApplicationOperationSummary;
 import com.flowinter.application.application.ApplicationPendingWorkItemQueryService;
@@ -25,15 +27,18 @@ public class ApplicationOperationController {
     private final ApplicationOperationQueryService applicationOperationQueryService;
     private final ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService;
     private final ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService;
+    private final ApplicationInterviewerQueryService applicationInterviewerQueryService;
 
     public ApplicationOperationController(
             ApplicationOperationQueryService applicationOperationQueryService,
             ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService,
-            ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService
+            ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService,
+            ApplicationInterviewerQueryService applicationInterviewerQueryService
     ) {
         this.applicationOperationQueryService = applicationOperationQueryService;
         this.applicationPendingWorkItemQueryService = applicationPendingWorkItemQueryService;
         this.applicationInterviewerCandidateQueryService = applicationInterviewerCandidateQueryService;
+        this.applicationInterviewerQueryService = applicationInterviewerQueryService;
     }
 
     @GetMapping
@@ -53,6 +58,11 @@ public class ApplicationOperationController {
             @PathVariable UUID applicationId
     ) {
         return applicationInterviewerCandidateQueryService.findCandidates(applicationId);
+    }
+
+    @GetMapping("/{applicationId}/interviewers")
+    public ApplicationInterviewersResponse findInterviewers(@PathVariable UUID applicationId) {
+        return applicationInterviewerQueryService.findInterviewers(applicationId);
     }
 
     @ExceptionHandler(ApplicationNotFoundException.class)

@@ -8,6 +8,8 @@ import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.application.domain.HRWorkItemStatus;
 import com.flowinter.application.domain.InterviewerAssignment;
 import com.flowinter.application.domain.InterviewerAssignmentRepository;
+import com.flowinter.application.domain.InterviewerProfile;
+import com.flowinter.application.domain.InterviewerProfileRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.Job;
@@ -63,6 +65,9 @@ class RecruitmentWorkPriorityCandidateServiceTest {
     @Autowired
     private InterviewerAssignmentRepository interviewerAssignmentRepository;
 
+    @Autowired
+    private InterviewerProfileRepository interviewerProfileRepository;
+
     @Test
     void selectsOnlyActiveApplicationsThatNeedAttentionWithoutDuplicates() {
         Application delayedAtBoundary = createApplication(
@@ -85,9 +90,12 @@ class RecruitmentWorkPriorityCandidateServiceTest {
         Application normalProgress = createApplication(
                 "정상진행", "PRIORITY-005", ApplicationStage.INTERVIEW, 47
         );
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(normalProgress, "interviewer-001")
-        );
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(
+                normalProgress,
+                interviewerProfileRepository.saveAndFlush(new InterviewerProfile(
+                        "Interviewer", "interviewer-001@example.test", "Priority", "Engineer", true
+                ))
+        ));
 
         Application hiredApplication = createApplication(
                 "최종채용", "PRIORITY-006", ApplicationStage.HIRED, 96

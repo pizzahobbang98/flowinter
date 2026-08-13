@@ -2,7 +2,6 @@ package com.flowinter.application.application;
 
 import com.flowinter.application.domain.Application;
 import com.flowinter.application.domain.ApplicationRepository;
-import com.flowinter.application.domain.ApplicationStage;
 import com.flowinter.application.domain.InterviewerProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,16 +13,13 @@ import java.util.UUID;
 public class ApplicationInterviewerCandidateQueryService {
 
     private final ApplicationRepository applicationRepository;
-    private final InterviewerAssignmentService interviewerAssignmentService;
     private final InterviewerProfileRepository interviewerProfileRepository;
 
     public ApplicationInterviewerCandidateQueryService(
             ApplicationRepository applicationRepository,
-            InterviewerAssignmentService interviewerAssignmentService,
             InterviewerProfileRepository interviewerProfileRepository
     ) {
         this.applicationRepository = applicationRepository;
-        this.interviewerAssignmentService = interviewerAssignmentService;
         this.interviewerProfileRepository = interviewerProfileRepository;
     }
 
@@ -34,11 +30,6 @@ public class ApplicationInterviewerCandidateQueryService {
         InterviewerCandidateTeam team = new InterviewerCandidateTeam(
                 application.getJob().getDepartmentName()
         );
-
-        if (application.getCurrentStage() != ApplicationStage.INTERVIEW
-                || interviewerAssignmentService.isAssigned(application)) {
-            return new ApplicationInterviewerCandidatesResponse(team, List.of());
-        }
 
         List<InterviewerCandidate> interviewers = interviewerProfileRepository
                 .findByDepartmentNameAndInterviewerEligibleTrueOrderByNameAscIdAsc(team.name())

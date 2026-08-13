@@ -34,6 +34,9 @@ class InterviewerAssignmentRepositoryTest {
     private ApplicationRepository applicationRepository;
 
     @Autowired
+    private InterviewerProfileRepository interviewerProfileRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Test
@@ -42,7 +45,7 @@ class InterviewerAssignmentRepositoryTest {
         Application application = createApplication("ASSIGNMENT-001");
 
         InterviewerAssignment savedAssignment = interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(application, "interviewer-001")
+                new InterviewerAssignment(application, createInterviewer("interviewer-001@example.test"))
         );
         entityManager.clear();
         InterviewerAssignment foundAssignment = interviewerAssignmentRepository
@@ -53,7 +56,9 @@ class InterviewerAssignmentRepositoryTest {
         assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
                 .isLoaded(foundAssignment, "application")).isFalse();
         assertThat(foundAssignment.getApplication().getId()).isEqualTo(application.getId());
-        assertThat(foundAssignment.getInterviewerReference()).isEqualTo("interviewer-001");
+        assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
+                .isLoaded(foundAssignment, "interviewerProfile")).isFalse();
+        assertThat(foundAssignment.getInterviewerProfile().getEmail()).isEqualTo("interviewer-001@example.test");
         assertThat(foundAssignment.getCreatedAt()).isAfterOrEqualTo(beforeSave);
         assertThat(foundAssignment.getUpdatedAt()).isEqualTo(foundAssignment.getCreatedAt());
     }
@@ -62,19 +67,22 @@ class InterviewerAssignmentRepositoryTest {
     void savesMultipleAssignmentsForOneApplication() {
         Application application = createApplication("ASSIGNMENT-002");
 
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(application, "interviewer-001")
-        );
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(application, "interviewer-002")
-        );
+        InterviewerProfile first = createInterviewer("interviewer-001@example.test");
+        InterviewerProfile second = createInterviewer("interviewer-002@example.test");
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(application, first));
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(application, second));
         entityManager.clear();
 
-        assertThat(interviewerAssignmentRepository.findAll())
-                .filteredOn(assignment -> assignment.getApplication().getId().equals(application.getId()))
+        assertThat(interviewerAssignmentRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(application.getId()))
                 .hasSize(2)
-                .extracting(InterviewerAssignment::getInterviewerReference)
-                .containsExactlyInAnyOrder("interviewer-001", "interviewer-002");
+                .extracting(assignment -> assignment.getInterviewerProfile().getId())
+                .containsExactlyInAnyOrder(first.getId(), second.getId());
+        assertThat(interviewerAssignmentRepository.existsByApplicationIdAndInterviewerProfileId(
+                application.getId(), first.getId()
+        )).isTrue();
+        assertThat(interviewerAssignmentRepository.existsByApplicationIdAndInterviewerProfileId(
+                application.getId(), java.util.UUID.randomUUID()
+        )).isFalse();
     }
 
     @Test
@@ -82,7 +90,7 @@ class InterviewerAssignmentRepositoryTest {
         Application applicationWithAssignment = createApplication("ASSIGNMENT-003");
         Application applicationWithoutAssignment = createApplication("ASSIGNMENT-004");
         interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(applicationWithAssignment, "interviewer-001")
+                new InterviewerAssignment(applicationWithAssignment, createInterviewer("interviewer-003@example.test"))
         );
 
         assertThat(interviewerAssignmentRepository.existsByApplicationId(
@@ -101,5 +109,11 @@ class InterviewerAssignmentRepositoryTest {
                 new Candidate("Interviewer Assignment Candidate", jobCode.toLowerCase() + "@example.test")
         );
         return applicationRepository.saveAndFlush(new Application(candidate, job));
+    }
+
+    private InterviewerProfile createInterviewer(String email) {
+        return interviewerProfileRepository.saveAndFlush(new InterviewerProfile(
+                "Interviewer", email, "Platform", "Backend Engineer", true
+        ));
     }
 }

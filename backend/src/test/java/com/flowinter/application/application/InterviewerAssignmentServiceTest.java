@@ -4,6 +4,8 @@ import com.flowinter.application.domain.Application;
 import com.flowinter.application.domain.ApplicationRepository;
 import com.flowinter.application.domain.InterviewerAssignment;
 import com.flowinter.application.domain.InterviewerAssignmentRepository;
+import com.flowinter.application.domain.InterviewerProfile;
+import com.flowinter.application.domain.InterviewerProfileRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.Job;
@@ -42,6 +44,9 @@ class InterviewerAssignmentServiceTest {
     @Autowired
     private InterviewerAssignmentRepository interviewerAssignmentRepository;
 
+    @Autowired
+    private InterviewerProfileRepository interviewerProfileRepository;
+
     @Test
     void returnsFalseWhenApplicationHasNoAssignments() {
         Application application = createApplication("ASSIGNMENT-SERVICE-001");
@@ -52,7 +57,7 @@ class InterviewerAssignmentServiceTest {
     @Test
     void returnsTrueWhenApplicationHasOneAssignment() {
         Application application = createApplication("ASSIGNMENT-SERVICE-002");
-        saveAssignment(application, "interviewer-001");
+        saveAssignment(application, "interviewer-001@example.test");
 
         assertThat(interviewerAssignmentService.isAssigned(application.getId())).isTrue();
     }
@@ -60,8 +65,8 @@ class InterviewerAssignmentServiceTest {
     @Test
     void returnsTrueWhenApplicationHasMultipleAssignments() {
         Application application = createApplication("ASSIGNMENT-SERVICE-003");
-        saveAssignment(application, "interviewer-001");
-        saveAssignment(application, "interviewer-002");
+        saveAssignment(application, "interviewer-001@example.test");
+        saveAssignment(application, "interviewer-002@example.test");
 
         assertThat(interviewerAssignmentService.isAssigned(application.getId())).isTrue();
     }
@@ -70,7 +75,7 @@ class InterviewerAssignmentServiceTest {
     void checksAssignmentsForRequestedApplicationOnly() {
         Application applicationWithAssignment = createApplication("ASSIGNMENT-SERVICE-004");
         Application applicationWithoutAssignment = createApplication("ASSIGNMENT-SERVICE-005");
-        saveAssignment(applicationWithAssignment, "interviewer-001");
+        saveAssignment(applicationWithAssignment, "interviewer-003@example.test");
 
         assertThat(interviewerAssignmentService.isAssigned(applicationWithAssignment.getId())).isTrue();
         assertThat(interviewerAssignmentService.isAssigned(applicationWithoutAssignment.getId())).isFalse();
@@ -92,9 +97,10 @@ class InterviewerAssignmentServiceTest {
         return applicationRepository.saveAndFlush(new Application(candidate, job));
     }
 
-    private void saveAssignment(Application application, String interviewerReference) {
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(application, interviewerReference)
-        );
+    private void saveAssignment(Application application, String email) {
+        InterviewerProfile interviewer = interviewerProfileRepository.saveAndFlush(new InterviewerProfile(
+                "Interviewer", email, "Platform", "Backend Engineer", true
+        ));
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(application, interviewer));
     }
 }

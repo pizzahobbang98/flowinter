@@ -12,6 +12,8 @@ import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.application.domain.HRWorkItemStatus;
 import com.flowinter.application.domain.InterviewerAssignment;
 import com.flowinter.application.domain.InterviewerAssignmentRepository;
+import com.flowinter.application.domain.InterviewerProfile;
+import com.flowinter.application.domain.InterviewerProfileRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.Job;
@@ -67,6 +69,9 @@ class RecruitmentRiskContextServiceTest {
     @Autowired
     private InterviewerAssignmentRepository interviewerAssignmentRepository;
 
+    @Autowired
+    private InterviewerProfileRepository interviewerProfileRepository;
+
     @Test
     void buildsRepresentativeRiskContextFromApplicationData() {
         Application application = createApplication(
@@ -94,9 +99,9 @@ class RecruitmentRiskContextServiceTest {
                 ApplicationStage.INTERVIEW,
                 FIXED_NOW
         );
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(application, "interviewer-001")
-        );
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(
+                application, createInterviewer("interviewer-001@example.test")
+        ));
 
         assertThat(recruitmentRiskContextService.build(application.getId()).interviewerAssigned()).isTrue();
     }
@@ -129,9 +134,9 @@ class RecruitmentRiskContextServiceTest {
                 FIXED_NOW
         );
         saveWorkItem(applicationB, "interviewer assignment", HRWorkItemStatus.PENDING);
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(applicationB, "interviewer-001")
-        );
+        interviewerAssignmentRepository.saveAndFlush(new InterviewerAssignment(
+                applicationB, createInterviewer("interviewer-002@example.test")
+        ));
 
         RecruitmentRiskContext context = recruitmentRiskContextService.build(applicationA.getId());
 
@@ -163,6 +168,12 @@ class RecruitmentRiskContextServiceTest {
 
     private void saveWorkItem(Application application, String type, HRWorkItemStatus status) {
         hrWorkItemRepository.saveAndFlush(new HRWorkItem(application, type, status));
+    }
+
+    private InterviewerProfile createInterviewer(String email) {
+        return interviewerProfileRepository.saveAndFlush(new InterviewerProfile(
+                "Interviewer", email, "Platform", "Backend Engineer", true
+        ));
     }
 
     @TestConfiguration(proxyBeanMethods = false)

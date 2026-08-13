@@ -15,6 +15,7 @@ erDiagram
     applications ||--o{ stage_histories : records
     applications ||--o{ hr_work_items : requires
     applications ||--o{ interviewer_assignments : assigns
+    interviewer_profiles ||--o{ interviewer_assignments : confirms
     applications ||--o{ interviews : operates
 
     candidates {
@@ -65,9 +66,18 @@ erDiagram
     interviewer_assignments {
         UUID id PK
         UUID application_id FK
-        VARCHAR interviewer_reference
+        UUID interviewer_profile_id FK
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
+    }
+
+    interviewer_profiles {
+        UUID id PK
+        VARCHAR name
+        VARCHAR email UK
+        VARCHAR department_name
+        VARCHAR role_title
+        BOOLEAN interviewer_eligible
     }
 
     interviews {
@@ -148,9 +158,9 @@ erDiagram
 
 - **Purpose**: 실제 사람 면접에 필요한 면접관의 Application별 배정을 저장한다.
 - **Primary Key**: `id UUID`
-- **핵심 관계**: `application_id -> applications.id`
-- **주요 Column**: `interviewer_reference VARCHAR NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`.
-- **식별 방식**: 별도 Interviewer Entity가 아직 없어 `interviewer_reference` 문자열을 저장한다.
+- **핵심 관계**: `application_id -> applications.id`, `interviewer_profile_id -> interviewer_profiles.id`
+- **주요 Column**: `interviewer_profile_id UUID NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`.
+- **식별 방식**: 실제 `InterviewerProfile` FK를 저장한다. 면접관 선정은 채용 대상 팀의 책임이며 HR은 확정 Assignment를 조회해 일정 조율을 수행한다.
 - **Indexes**: `idx_interviewer_assignments_application (application_id)`는 Application별 Assignment 존재 여부 조회를 지원한다.
 - **Scope**: Assignment 상태, 역할, 우선순위, 일정·Calendar 식별자, 자동 배정은 구현하지 않는다.
 

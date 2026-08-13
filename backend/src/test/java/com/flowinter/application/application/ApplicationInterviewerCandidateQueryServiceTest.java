@@ -29,7 +29,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Import({
-        InterviewerAssignmentService.class,
         ApplicationInterviewerCandidateQueryService.class
 })
 class ApplicationInterviewerCandidateQueryServiceTest {
@@ -45,9 +44,6 @@ class ApplicationInterviewerCandidateQueryServiceTest {
 
     @Autowired
     private ApplicationRepository applicationRepository;
-
-    @Autowired
-    private InterviewerAssignmentRepository interviewerAssignmentRepository;
 
     @Autowired
     private InterviewerProfileRepository interviewerProfileRepository;
@@ -98,7 +94,7 @@ class ApplicationInterviewerCandidateQueryServiceTest {
     }
 
     @Test
-    void returnsNoCandidatesWhenTheApplicationIsNotInInterview() {
+    void returnsEligibleTeamDirectoryForAnApplicationOutsideTheInterviewStage() {
         Application application = createApplication(
                 "INTERVIEWER-CANDIDATE-002",
                 "Platform",
@@ -116,31 +112,29 @@ class ApplicationInterviewerCandidateQueryServiceTest {
                 .findCandidates(application.getId());
 
         assertThat(response.team().name()).isEqualTo("Platform");
-        assertThat(response.interviewers()).isEmpty();
+        assertThat(response.interviewers()).extracting(InterviewerCandidate::email)
+                .containsExactly("non-interview@example.test");
     }
 
     @Test
-    void returnsNoCandidatesWhenAnInterviewerIsAlreadyAssigned() {
+    void returnsEligibleTeamDirectoryWhenInterviewersAreAlreadyAssigned() {
         Application application = createApplication(
                 "INTERVIEWER-CANDIDATE-003",
                 "Platform",
                 ApplicationStage.INTERVIEW
         );
-        saveInterviewer(
+        InterviewerProfile eligible = saveInterviewer(
                 "김도현",
                 "assigned@example.test",
                 "Platform",
                 "Backend Lead",
                 true
         );
-        interviewerAssignmentRepository.saveAndFlush(
-                new InterviewerAssignment(application, "interviewer-001")
-        );
-
         ApplicationInterviewerCandidatesResponse response = applicationInterviewerCandidateQueryService
                 .findCandidates(application.getId());
 
-        assertThat(response.interviewers()).isEmpty();
+        assertThat(response.interviewers()).extracting(InterviewerCandidate::id)
+                .containsExactly(eligible.getId());
     }
 
     @Test

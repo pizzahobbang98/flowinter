@@ -99,7 +99,10 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                 null,
                 null
         );
-        ensureInterviewerAssignment(normalInterview, "demo-interviewer-001");
+        ensureInterviewerAssignments(
+                normalInterview,
+                List.of("demo.backend.lead@flowinter.test", "demo.backend.senior@flowinter.test")
+        );
 
         Application documentReview = findOrCreateApplication(
                 findOrCreateCandidate("이서연", "demo.lee.seoyeon@flowinter.test"),
@@ -120,7 +123,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                 null
         );
         ensurePendingWorkItem(decision, "decision approval");
-        ensureInterviewerAssignment(decision, "demo-interviewer-002");
+        ensureInterviewerAssignments(decision, List.of("demo.backend.lead@flowinter.test"));
 
         findOrCreateApplication(
                 findOrCreateCandidate("윤종료", "demo.yoon.closed@flowinter.test"),
@@ -153,47 +156,45 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                     now
             );
             specification.pendingWorkItemTypes().forEach(type -> ensurePendingWorkItem(application, type));
-            if (specification.interviewerReference() != null) {
-                ensureInterviewerAssignment(application, specification.interviewerReference());
-            }
+            ensureInterviewerAssignments(application, specification.interviewerEmails());
         });
     }
 
     private List<DemoApplicationSpecification> additionalApplicationSpecifications() {
         return List.of(
-                new DemoApplicationSpecification("정민준", "demo.minjun@flowinter.test", "DEMO-FE-001", ApplicationStage.DOCUMENT_REVIEW, 2, List.of(), null),
-                new DemoApplicationSpecification("한서윤", "demo.seoyun@flowinter.test", "DEMO-ML-001", ApplicationStage.DOCUMENT_REVIEW, 49, List.of(), null),
-                new DemoApplicationSpecification("오지훈", "demo.jihoon@flowinter.test", "DEMO-DE-001", ApplicationStage.DOCUMENT_REVIEW, 12, List.of("portfolio review"), null),
-                new DemoApplicationSpecification("송하은", "demo.haeun@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.DOCUMENT_REVIEW, 58, List.of("resume review", "technical profile check"), null),
-                new DemoApplicationSpecification("임도윤", "demo.doyoon@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.DOCUMENT_REVIEW, 5, List.of(), null),
-                new DemoApplicationSpecification("조수빈", "demo.subin@flowinter.test", "DEMO-QA-001", ApplicationStage.DOCUMENT_REVIEW, 24, List.of("resume review"), null),
-                new DemoApplicationSpecification("신현우", "demo.hyunwoo@flowinter.test", "DEMO-PM-001", ApplicationStage.DOCUMENT_REVIEW, 81, List.of(), null),
-                new DemoApplicationSpecification("강예린", "demo.yerin@flowinter.test", "DEMO-UX-001", ApplicationStage.DOCUMENT_REVIEW, 18, List.of(), null),
+                new DemoApplicationSpecification("정민준", "demo.minjun@flowinter.test", "DEMO-FE-001", ApplicationStage.DOCUMENT_REVIEW, 2, List.of(), List.of()),
+                new DemoApplicationSpecification("한서윤", "demo.seoyun@flowinter.test", "DEMO-ML-001", ApplicationStage.DOCUMENT_REVIEW, 49, List.of(), List.of()),
+                new DemoApplicationSpecification("오지훈", "demo.jihoon@flowinter.test", "DEMO-DE-001", ApplicationStage.DOCUMENT_REVIEW, 12, List.of("portfolio review"), List.of()),
+                new DemoApplicationSpecification("송하은", "demo.haeun@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.DOCUMENT_REVIEW, 58, List.of("resume review", "technical profile check"), List.of()),
+                new DemoApplicationSpecification("임도윤", "demo.doyoon@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.DOCUMENT_REVIEW, 5, List.of(), List.of()),
+                new DemoApplicationSpecification("조수빈", "demo.subin@flowinter.test", "DEMO-QA-001", ApplicationStage.DOCUMENT_REVIEW, 24, List.of("resume review"), List.of()),
+                new DemoApplicationSpecification("신현우", "demo.hyunwoo@flowinter.test", "DEMO-PM-001", ApplicationStage.DOCUMENT_REVIEW, 81, List.of(), List.of()),
+                new DemoApplicationSpecification("강예린", "demo.yerin@flowinter.test", "DEMO-UX-001", ApplicationStage.DOCUMENT_REVIEW, 18, List.of(), List.of()),
 
-                new DemoApplicationSpecification("문태윤", "demo.taeyoon@flowinter.test", "DEMO-BE-001", ApplicationStage.INTERVIEW, 8, List.of(), "demo-interviewer-003"),
-                new DemoApplicationSpecification("배지민", "demo.jimin@flowinter.test", "DEMO-FE-001", ApplicationStage.INTERVIEW, 31, List.of(), "demo-interviewer-004"),
-                new DemoApplicationSpecification("윤서준", "demo.seojun@flowinter.test", "DEMO-AI-001", ApplicationStage.INTERVIEW, 52, List.of(), "demo-interviewer-005"),
-                new DemoApplicationSpecification("장하린", "demo.harin@flowinter.test", "DEMO-ML-001", ApplicationStage.INTERVIEW, 18, List.of("interview feedback request"), "demo-interviewer-006"),
-                new DemoApplicationSpecification("홍민재", "demo.minjae@flowinter.test", "DEMO-DE-001", ApplicationStage.INTERVIEW, 40, List.of("interview feedback request", "skills matrix review"), "demo-interviewer-007"),
-                new DemoApplicationSpecification("유나연", "demo.nayeon@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.INTERVIEW, 12, List.of(), null),
-                new DemoApplicationSpecification("안준호", "demo.junho@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.INTERVIEW, 64, List.of("interviewer assignment"), null),
-                new DemoApplicationSpecification("권채원", "demo.chaewon@flowinter.test", "DEMO-QA-001", ApplicationStage.INTERVIEW, 24, List.of(), "demo-interviewer-008"),
-                new DemoApplicationSpecification("황시우", "demo.siu@flowinter.test", "DEMO-PM-001", ApplicationStage.INTERVIEW, 5, List.of("interview guide preparation", "schedule confirmation", "interview feedback request"), "demo-interviewer-009"),
-                new DemoApplicationSpecification("고은지", "demo.eunji@flowinter.test", "DEMO-UX-001", ApplicationStage.INTERVIEW, 40, List.of(), "demo-interviewer-010"),
-                new DemoApplicationSpecification("전우진", "demo.woojin@flowinter.test", "DEMO-BE-001", ApplicationStage.INTERVIEW, 8, List.of("schedule confirmation"), null),
-                new DemoApplicationSpecification("서민서", "demo.minseo@flowinter.test", "DEMO-FE-001", ApplicationStage.INTERVIEW, 96, List.of("interviewer assignment", "schedule confirmation"), null),
+                new DemoApplicationSpecification("문태윤", "demo.taeyoon@flowinter.test", "DEMO-BE-001", ApplicationStage.INTERVIEW, 8, List.of(), List.of("demo.backend.lead@flowinter.test")),
+                new DemoApplicationSpecification("배지민", "demo.jimin@flowinter.test", "DEMO-FE-001", ApplicationStage.INTERVIEW, 31, List.of(), List.of("demo.backend.senior@flowinter.test")),
+                new DemoApplicationSpecification("윤서준", "demo.seojun@flowinter.test", "DEMO-AI-001", ApplicationStage.INTERVIEW, 52, List.of(), List.of("demo.ai.lead@flowinter.test", "demo.ml.engineer@flowinter.test")),
+                new DemoApplicationSpecification("장하린", "demo.harin@flowinter.test", "DEMO-ML-001", ApplicationStage.INTERVIEW, 18, List.of("interview feedback request"), List.of("demo.ml.engineer@flowinter.test")),
+                new DemoApplicationSpecification("홍민재", "demo.minjae@flowinter.test", "DEMO-DE-001", ApplicationStage.INTERVIEW, 40, List.of("interview feedback request", "skills matrix review"), List.of("demo.data.lead@flowinter.test")),
+                new DemoApplicationSpecification("유나연", "demo.nayeon@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.INTERVIEW, 12, List.of(), List.of()),
+                new DemoApplicationSpecification("안준호", "demo.junho@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.INTERVIEW, 64, List.of("interviewer assignment"), List.of()),
+                new DemoApplicationSpecification("권채원", "demo.chaewon@flowinter.test", "DEMO-QA-001", ApplicationStage.INTERVIEW, 24, List.of(), List.of("demo.qa.lead@flowinter.test")),
+                new DemoApplicationSpecification("황시우", "demo.siu@flowinter.test", "DEMO-PM-001", ApplicationStage.INTERVIEW, 5, List.of("interview guide preparation", "schedule confirmation", "interview feedback request"), List.of("demo.product.lead@flowinter.test")),
+                new DemoApplicationSpecification("고은지", "demo.eunji@flowinter.test", "DEMO-UX-001", ApplicationStage.INTERVIEW, 40, List.of(), List.of("demo.design.lead@flowinter.test")),
+                new DemoApplicationSpecification("전우진", "demo.woojin@flowinter.test", "DEMO-BE-001", ApplicationStage.INTERVIEW, 8, List.of("schedule confirmation"), List.of()),
+                new DemoApplicationSpecification("서민서", "demo.minseo@flowinter.test", "DEMO-FE-001", ApplicationStage.INTERVIEW, 96, List.of("interviewer assignment", "schedule confirmation"), List.of()),
 
-                new DemoApplicationSpecification("노지호", "demo.jiho@flowinter.test", "DEMO-AI-001", ApplicationStage.DECISION, 2, List.of(), null),
-                new DemoApplicationSpecification("백서현", "demo.seohyun@flowinter.test", "DEMO-ML-001", ApplicationStage.DECISION, 31, List.of("decision approval"), null),
-                new DemoApplicationSpecification("남도현", "demo.dohyun@flowinter.test", "DEMO-DE-001", ApplicationStage.DECISION, 52, List.of(), null),
-                new DemoApplicationSpecification("심유진", "demo.yujin@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.DECISION, 18, List.of("reference check", "decision approval"), null),
-                new DemoApplicationSpecification("류민석", "demo.minseok@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.DECISION, 40, List.of(), null),
-                new DemoApplicationSpecification("차예원", "demo.yewon@flowinter.test", "DEMO-QA-001", ApplicationStage.DECISION, 58, List.of("decision approval"), null),
-                new DemoApplicationSpecification("주현준", "demo.hyunjoon@flowinter.test", "DEMO-PM-001", ApplicationStage.DECISION, 24, List.of("reference check", "decision approval", "offer review"), null),
+                new DemoApplicationSpecification("노지호", "demo.jiho@flowinter.test", "DEMO-AI-001", ApplicationStage.DECISION, 2, List.of(), List.of()),
+                new DemoApplicationSpecification("백서현", "demo.seohyun@flowinter.test", "DEMO-ML-001", ApplicationStage.DECISION, 31, List.of("decision approval"), List.of()),
+                new DemoApplicationSpecification("남도현", "demo.dohyun@flowinter.test", "DEMO-DE-001", ApplicationStage.DECISION, 52, List.of(), List.of()),
+                new DemoApplicationSpecification("심유진", "demo.yujin@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.DECISION, 18, List.of("reference check", "decision approval"), List.of()),
+                new DemoApplicationSpecification("류민석", "demo.minseok@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.DECISION, 40, List.of(), List.of()),
+                new DemoApplicationSpecification("차예원", "demo.yewon@flowinter.test", "DEMO-QA-001", ApplicationStage.DECISION, 58, List.of("decision approval"), List.of()),
+                new DemoApplicationSpecification("주현준", "demo.hyunjoon@flowinter.test", "DEMO-PM-001", ApplicationStage.DECISION, 24, List.of("reference check", "decision approval", "offer review"), List.of()),
 
-                new DemoApplicationSpecification("양소희", "demo.sohee@flowinter.test", "DEMO-UX-001", ApplicationStage.REJECTED, 12, List.of(), null),
-                new DemoApplicationSpecification("성재민", "demo.jaemin@flowinter.test", "DEMO-BE-001", ApplicationStage.HIRED, 24, List.of(), null),
-                new DemoApplicationSpecification("진가은", "demo.gaeun@flowinter.test", "DEMO-FE-001", ApplicationStage.REJECTED, 36, List.of(), null)
+                new DemoApplicationSpecification("양소희", "demo.sohee@flowinter.test", "DEMO-UX-001", ApplicationStage.REJECTED, 12, List.of(), List.of()),
+                new DemoApplicationSpecification("성재민", "demo.jaemin@flowinter.test", "DEMO-BE-001", ApplicationStage.HIRED, 24, List.of(), List.of()),
+                new DemoApplicationSpecification("진가은", "demo.gaeun@flowinter.test", "DEMO-FE-001", ApplicationStage.REJECTED, 36, List.of(), List.of())
         );
     }
 
@@ -369,13 +370,28 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         }
     }
 
-    private void ensureInterviewerAssignment(Application application, String interviewerReference) {
-        if (!interviewerAssignmentRepository.existsByApplicationIdAndInterviewerReference(
-                application.getId(), interviewerReference
-        )) {
-            interviewerAssignmentRepository.save(
-                    new InterviewerAssignment(application, interviewerReference)
+    private void ensureInterviewerAssignments(Application application, List<String> interviewerEmails) {
+        interviewerEmails.forEach(email -> ensureInterviewerAssignment(application, findInterviewerProfile(email)));
+    }
+
+    private InterviewerProfile findInterviewerProfile(String email) {
+        return interviewerProfileRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Demo interviewer profile is missing: " + email
+                ));
+    }
+
+    private void ensureInterviewerAssignment(Application application, InterviewerProfile interviewerProfile) {
+        if (!application.getJob().getDepartmentName().equals(interviewerProfile.getDepartmentName())) {
+            throw new IllegalStateException(
+                    "Demo interviewer department does not match application job: "
+                            + interviewerProfile.getEmail()
             );
+        }
+        if (!interviewerAssignmentRepository.existsByApplicationIdAndInterviewerProfileId(
+                application.getId(), interviewerProfile.getId()
+        )) {
+            interviewerAssignmentRepository.save(new InterviewerAssignment(application, interviewerProfile));
         }
     }
 
@@ -386,7 +402,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             ApplicationStage currentStage,
             long hoursInCurrentStage,
             List<String> pendingWorkItemTypes,
-            String interviewerReference
+            List<String> interviewerEmails
     ) {
     }
 

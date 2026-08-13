@@ -3,13 +3,16 @@ package com.flowinter.application.domain;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
+import java.util.List;
 
 public interface InterviewerAssignmentRepository extends JpaRepository<InterviewerAssignment, UUID> {
 
     boolean existsByApplicationId(UUID applicationId);
 
-    boolean existsByApplicationIdAndInterviewerReference(
+    boolean existsByApplicationIdAndInterviewerProfileId(
             UUID applicationId,
-            String interviewerReference
+            UUID interviewerProfileId
     );
+
+    List<InterviewerAssignment> findByApplicationIdOrderByCreatedAtAscIdAsc(UUID applicationId);
 }

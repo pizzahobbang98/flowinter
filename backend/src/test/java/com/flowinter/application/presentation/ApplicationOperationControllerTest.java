@@ -3,6 +3,9 @@ package com.flowinter.application.presentation;
 import com.flowinter.application.application.ApplicationNotFoundException;
 import com.flowinter.application.application.ApplicationInterviewerCandidateQueryService;
 import com.flowinter.application.application.ApplicationInterviewerCandidatesResponse;
+import com.flowinter.application.application.ApplicationInterviewer;
+import com.flowinter.application.application.ApplicationInterviewerQueryService;
+import com.flowinter.application.application.ApplicationInterviewersResponse;
 import com.flowinter.application.application.ApplicationPendingWorkItemQueryService;
 import com.flowinter.application.application.ApplicationPendingWorkItemsResponse;
 import com.flowinter.application.application.ApplicationOperationQueryService;
@@ -41,6 +44,9 @@ class ApplicationOperationControllerTest {
 
     @MockBean
     private ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService;
+
+    @MockBean
+    private ApplicationInterviewerQueryService applicationInterviewerQueryService;
 
     @Test
     void returnsActiveApplicationOperationSummaries() throws Exception {
@@ -131,5 +137,42 @@ class ApplicationOperationControllerTest {
                 .andExpect(jsonPath("$.interviewers[0].roleTitle").value("Backend Lead"));
 
         verify(applicationInterviewerCandidateQueryService).findCandidates(applicationId);
+    }
+
+    @Test
+    void returnsConfirmedInterviewersForAnApplication() throws Exception {
+        UUID applicationId = UUID.randomUUID();
+        UUID interviewerId = UUID.randomUUID();
+        when(applicationInterviewerQueryService.findInterviewers(applicationId)).thenReturn(
+                new ApplicationInterviewersResponse(applicationId, List.of(new ApplicationInterviewer(
+                        interviewerId,
+                        "김도현",
+                        "demo.backend.lead@flowinter.test",
+                        "Platform",
+                        "Backend Lead"
+                )))
+        );
+
+        mockMvc.perform(get("/api/applications/{applicationId}/interviewers", applicationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applicationId").value(applicationId.toString()))
+                .andExpect(jsonPath("$.interviewers[0].id").value(interviewerId.toString()))
+                .andExpect(jsonPath("$.interviewers[0].name").value("김도현"))
+                .andExpect(jsonPath("$.interviewers[0].email").value("demo.backend.lead@flowinter.test"))
+                .andExpect(jsonPath("$.interviewers[0].departmentName").value("Platform"))
+                .andExpect(jsonPath("$.interviewers[0].roleTitle").value("Backend Lead"));
+
+        verify(applicationInterviewerQueryService).findInterviewers(applicationId);
+    }
+
+    @Test
+    void returnsNotFoundForAnUnknownApplicationWhenLoadingConfirmedInterviewers() throws Exception {
+        UUID applicationId = UUID.randomUUID();
+        when(applicationInterviewerQueryService.findInterviewers(applicationId))
+                .thenThrow(new ApplicationNotFoundException(applicationId));
+
+        mockMvc.perform(get("/api/applications/{applicationId}/interviewers", applicationId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Application was not found."));
     }
 }
