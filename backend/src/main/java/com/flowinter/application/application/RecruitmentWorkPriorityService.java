@@ -35,13 +35,21 @@ public class RecruitmentWorkPriorityService {
 
     @Transactional(readOnly = true)
     public RecruitmentWorkPriorityResult analyzeToday() {
+        return analyzeTodayWithCandidateContext().result();
+    }
+
+    @Transactional(readOnly = true)
+    public RecruitmentWorkPriorityAnalysis analyzeTodayWithCandidateContext() {
         List<RecruitmentWorkPriorityCandidate> candidates = candidateService.findCandidates();
         if (candidates.isEmpty()) {
-            return new RecruitmentWorkPriorityResult(List.of());
+            return new RecruitmentWorkPriorityAnalysis(
+                    candidates,
+                    new RecruitmentWorkPriorityResult(List.of())
+            );
         }
 
         String response = hermesClient.chat(buildPrompt(candidates));
-        return parseResult(response, candidates);
+        return new RecruitmentWorkPriorityAnalysis(candidates, parseResult(response, candidates));
     }
 
     private String buildPrompt(List<RecruitmentWorkPriorityCandidate> candidates) {

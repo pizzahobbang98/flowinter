@@ -54,6 +54,7 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 | `/api/applications/{applicationId}/interviews` | 실제 사람 면접 운영 정보 조회·관리 |
 | `/api/recruitment-risks/analyze` | 채용 운영 리스크 분석 |
 | `/api/applications/{applicationId}/recruitment-risks/analyze` | Application DB 상태 기반 채용 운영 리스크 분석 |
+| `/api/recruitment-work-priorities/analyze` | 현재 DB 상태 기반 오늘 확인할 HR 업무 우선순위 분석 |
 
 ## 4. Application Read Model
 
@@ -143,7 +144,38 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 | `404 Not Found` | Application DB 기반 API에서 `applicationId`에 해당하는 Application 없음 |
 | `502 Bad Gateway` | Hermes 또는 분석 결과 처리 실패 |
 
-## 9. Explicitly Removed v1 APIs
+## 9. Recruitment Work Priority Analysis
+
+`POST /api/recruitment-work-priorities/analyze`는 Request Body 없이 현재 DB의 active Application을 기준으로 오늘 확인이 필요한 HR 업무를 분석한다. Backend가 단계 지연, 미처리 HR 업무, 면접관 배정 필요 조건에 해당하는 후보를 선별한 뒤 한 번의 Hermes 요청으로 최대 5건을 제안한다. 이 API는 지원자 평가·점수·순위·합격/불합격 추천이 아니며 결과를 저장하지 않는다.
+
+성공 시 HTTP `200 OK`와 다음 구조를 반환한다. 후보가 없으면 `priorities`는 빈 배열이다.
+
+```json
+{
+  "priorities": [
+    {
+      "applicationId": "UUID",
+      "candidateName": "김지원",
+      "jobTitle": "Backend Engineer",
+      "currentStage": "INTERVIEW",
+      "hoursInCurrentStage": 73,
+      "pendingWorkItemCount": 3,
+      "interviewerAssigned": false,
+      "reason": "면접 단계에서 장시간 경과했고 여러 업무가 남아 있습니다.",
+      "recommendedAction": "면접관 배정과 남은 업무를 확인하세요."
+    }
+  ]
+}
+```
+
+`candidateName`, `jobTitle`, 단계·시간·업무·면접관 상태는 AI가 만든 값이 아니라 Backend가 현재 후보 Context에서 재결합한 실제 데이터다. `applicationId`와 `reason`, `recommendedAction`의 순서는 AI가 제안한 업무 확인 순서를 유지한다.
+
+| HTTP 상태 | 의미 |
+| --- | --- |
+| `200 OK` | 현재 DB 상태 기반 업무 우선순위 분석 결과 또는 후보 없음 |
+| `502 Bad Gateway` | Hermes 또는 분석 결과 처리 실패 |
+
+## 10. Explicitly Removed v1 APIs
 
 다음 v1 API와 관련 상태 전이는 Flowinter v2에서 제거한다.
 
@@ -155,7 +187,7 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 - Candidate 기반 AgentRun의 AI 평가·추천 Action API
 - `AI_INTERVIEW_COMPLETED`, `INTERVIEW_PLAN_READY`, `EVALUATION_SUMMARIZED` 전이
 
-## 10. Future API Extensions
+## 11. Future API Extensions
 
 - InterviewerAssignment REST API와 상세 일정 모델
 - SLA / Deadline
@@ -166,7 +198,7 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 - 범용 ApplicationActivity / AuditLog
 - 필요 시 Decision 상세 이력 모델
 
-## 11. Open Questions Before Implementation
+## 12. Open Questions Before Implementation
 
 - Application 생성의 주체와 최소 입력값을 어느 API에서 확정할지 결정이 필요하다.
 - `DOCUMENT_REVIEW → INTERVIEW → DECISION` 외의 되돌림·보류 규칙을 Service 계층 설계 전에 확정해야 한다.
