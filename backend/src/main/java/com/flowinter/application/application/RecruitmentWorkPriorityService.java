@@ -1,0 +1,184 @@
+package com.flowinter.application.application;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.flowinter.integration.hermes.HermesClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class RecruitmentWorkPriorityService {
+
+    private static final int MAX_PRIORITIES = 5;
+
+    private final RecruitmentWorkPriorityCandidateService candidateService;
+    private final HermesClient hermesClient;
+    private final ObjectMapper objectMapper;
+
+    public RecruitmentWorkPriorityService(
+            RecruitmentWorkPriorityCandidateService candidateService,
+            HermesClient hermesClient,
+            ObjectMapper objectMapper
+    ) {
+        this.candidateService = candidateService;
+        this.hermesClient = hermesClient;
+        this.objectMapper = objectMapper;
+    }
+
+    @Transactional(readOnly = true)
+    public RecruitmentWorkPriorityResult analyzeToday() {
+        List<RecruitmentWorkPriorityCandidate> candidates = candidateService.findCandidates();
+        if (candidates.isEmpty()) {
+            return new RecruitmentWorkPriorityResult(List.of());
+        }
+
+        String response = hermesClient.chat(buildPrompt(candidates));
+        return parseResult(response, candidates);
+    }
+
+    private String buildPrompt(List<RecruitmentWorkPriorityCandidate> candidates) {
+        String candidateContext = candidates.stream()
+                .map(candidate -> """
+                        applicationId: %s
+                        candidateName: %s
+                        jobTitle: %s
+                        currentStage: %s
+                        hoursInCurrentStage: %d
+                        pendingWorkItemCount: %d
+                        interviewerAssigned: %s
+                        """.formatted(
+                        candidate.applicationId(),
+                        candidate.candidateName(),
+                        candidate.jobTitle(),
+                        candidate.currentStage(),
+                        candidate.hoursInCurrentStage(),
+                        candidate.pendingWorkItemCount(),
+                        candidate.interviewerAssigned()
+                ))
+                .reduce((first, second) -> first + "\n" + second)
+                .orElseThrow();
+
+        return """
+                You are an assistant that proposes the order in which HR recruitment operations should be checked today.
+                You are not evaluating candidates. Do not assess candidate ability, score, rank, hiring likelihood, organizational fit, interview results, candidate intent, or make hire/reject recommendations.
+                Use only facts in the candidate context. Do not infer circumstances that are not provided.
+                Consider the current stage, hours in the current stage, pending HR work count, interviewer assignment, and whether multiple operational signals occur together. Do not sort only by hours in the current stage.
+
+                Return JSON only, without a Markdown code fence, in this exact shape:
+                {"priorities":[{"applicationId":"UUID","reason":"natural Korean explanation","recommendedAction":"natural Korean HR follow-up action"}]}
+
+                Return at most 5 priorities. Each applicationId must be one of the supplied candidates and may appear only once.
+                Write reason and recommendedAction in natural Korean for an HR operator. Do not expose internal code labels or developer terminology in those user-facing sentences.
+
+                Candidate context:
+                %s
+                """.formatted(candidateContext);
+    }
+
+    private RecruitmentWorkPriorityResult parseResult(
+            String response,
+            List<RecruitmentWorkPriorityCandidate> candidates
+    ) {
+        if (!StringUtils.hasText(response)) {
+            throw new RecruitmentWorkPriorityAnalysisException(
+                    "Hermes recruitment work priority response was blank"
+            );
+        }
+
+        try {
+            HermesPriorityResponse responsePayload = objectMapper.readValue(
+                    response,
+                    HermesPriorityResponse.class
+            );
+            if (responsePayload.priorities() == null) {
+                throw new RecruitmentWorkPriorityAnalysisException(
+                        "Hermes recruitment work priority response did not contain priorities"
+                );
+            }
+            if (responsePayload.priorities().size() > MAX_PRIORITIES) {
+                throw new RecruitmentWorkPriorityAnalysisException(
+                        "Hermes recruitment work priority response contained more than 5 priorities"
+                );
+            }
+
+            Set<UUID> candidateIds = candidates.stream()
+                    .map(RecruitmentWorkPriorityCandidate::applicationId)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            Set<UUID> priorityIds = new HashSet<>();
+            List<RecruitmentWorkPriority> priorities = new ArrayList<>();
+
+            for (HermesPriority priority : responsePayload.priorities()) {
+                if (priority == null || !StringUtils.hasText(priority.applicationId())) {
+                    throw new RecruitmentWorkPriorityAnalysisException(
+                            "Hermes recruitment work priority response contained a blank applicationId"
+                    );
+                }
+
+                UUID applicationId = parseApplicationId(priority.applicationId());
+                if (!candidateIds.contains(applicationId)) {
+                    throw new RecruitmentWorkPriorityAnalysisException(
+                            "Hermes recruitment work priority response contained an applicationId that was not in the candidates"
+                    );
+                }
+                if (!priorityIds.add(applicationId)) {
+                    throw new RecruitmentWorkPriorityAnalysisException(
+                            "Hermes recruitment work priority response contained a duplicate applicationId"
+                    );
+                }
+                if (!StringUtils.hasText(priority.reason())) {
+                    throw new RecruitmentWorkPriorityAnalysisException(
+                            "Hermes recruitment work priority response contained a blank reason"
+                    );
+                }
+                if (!StringUtils.hasText(priority.recommendedAction())) {
+                    throw new RecruitmentWorkPriorityAnalysisException(
+                            "Hermes recruitment work priority response contained a blank recommendedAction"
+                    );
+                }
+
+                priorities.add(new RecruitmentWorkPriority(
+                        applicationId,
+                        priority.reason(),
+                        priority.recommendedAction()
+                ));
+            }
+
+            return new RecruitmentWorkPriorityResult(List.copyOf(priorities));
+        } catch (JsonProcessingException exception) {
+            throw new RecruitmentWorkPriorityAnalysisException(
+                    "Hermes recruitment work priority response was not valid JSON", exception
+            );
+        }
+    }
+
+    private UUID parseApplicationId(String applicationId) {
+        try {
+            return UUID.fromString(applicationId);
+        } catch (IllegalArgumentException exception) {
+            throw new RecruitmentWorkPriorityAnalysisException(
+                    "Hermes recruitment work priority response contained an invalid applicationId",
+                    exception
+            );
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record HermesPriorityResponse(List<HermesPriority> priorities) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record HermesPriority(
+            String applicationId,
+            String reason,
+            String recommendedAction
+    ) {
+    }
+}
