@@ -16,7 +16,7 @@ const toneStyles: Record<SummaryMetric["tone"], string> = {
 
 export function SummaryCards({ metrics }: { metrics: SummaryMetric[] }) {
   return (
-    <section aria-label="Operations summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="운영 현황 요약" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {metrics.map((metric) => (
         <article className={`rounded-2xl border p-5 shadow-sm ${toneStyles[metric.tone]}`} key={metric.label}>
           <div className="flex items-start justify-between gap-4">

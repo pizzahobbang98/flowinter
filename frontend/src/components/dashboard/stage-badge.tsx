@@ -1,9 +1,9 @@
 import type { ApplicationStage } from "@/types/application-operation";
 
 const stageLabels: Record<ApplicationStage, string> = {
-  DOCUMENT_REVIEW: "Document Review",
-  INTERVIEW: "Interview",
-  DECISION: "Decision",
+  DOCUMENT_REVIEW: "서류 검토",
+  INTERVIEW: "면접",
+  DECISION: "최종 결정",
 };
 
 const stageStyles: Record<ApplicationStage, string> = {
