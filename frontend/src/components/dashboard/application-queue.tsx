@@ -1,20 +1,5 @@
-import { StageBadge } from "@/components/dashboard/stage-badge";
-import { RiskAnalysisButton } from "@/components/dashboard/risk-analysis-button";
+import { RiskAnalysisAction } from "@/components/dashboard/risk-analysis-action";
 import type { ApplicationOperationSummary } from "@/types/application-operation";
-
-function AssignmentStatus({ assigned }: { assigned: boolean }) {
-  return assigned ? (
-    <span className="inline-flex items-center gap-2 text-sm font-medium text-emerald-700">
-      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
-      Assigned
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-2 text-sm font-medium text-rose-700">
-      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-rose-500" />
-      Not assigned
-    </span>
-  );
-}
 
 export function ApplicationQueue({ applications }: { applications: ApplicationOperationSummary[] }) {
   if (applications.length === 0) {
@@ -49,35 +34,9 @@ export function ApplicationQueue({ applications }: { applications: ApplicationOp
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {applications.map((application) => {
-              const isDelayed = application.hoursInCurrentStage >= 48;
-              return (
-                <tr className="hover:bg-slate-50/80" key={application.applicationId}>
-                  <td className="px-6 py-4 text-sm font-semibold text-slate-900">{application.candidateName}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600">{application.jobTitle}</td>
-                  <td className="px-6 py-4"><StageBadge stage={application.currentStage} /></td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                      {application.hoursInCurrentStage}h
-                      {isDelayed && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                          Delayed
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-slate-700">
-                    {application.pendingWorkItemCount === 0
-                      ? "No pending work"
-                      : `${application.pendingWorkItemCount} pending`}
-                  </td>
-                  <td className="px-6 py-4"><AssignmentStatus assigned={application.interviewerAssigned} /></td>
-                  <td className="px-6 py-4">
-                    <RiskAnalysisButton applicationId={application.applicationId} />
-                  </td>
-                </tr>
-              );
-            })}
+            {applications.map((application) => (
+              <RiskAnalysisAction application={application} key={application.applicationId} />
+            ))}
           </tbody>
         </table>
       </div>
