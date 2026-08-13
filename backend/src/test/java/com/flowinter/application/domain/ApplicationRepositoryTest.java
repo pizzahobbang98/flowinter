@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -97,5 +98,47 @@ class ApplicationRepositoryTest {
         assertThat(ApplicationStage.HIRED.isTerminal()).isTrue();
         assertThat(ApplicationStage.REJECTED.isTerminal()).isTrue();
         assertThat(ApplicationStage.INTERVIEW.isTerminal()).isFalse();
+    }
+
+    @Test
+    void findsOnlyActiveApplicationsWithCandidateAndJobLoaded() {
+        Application documentReview = saveApplication("REPOSITORY-001", ApplicationStage.DOCUMENT_REVIEW);
+        Application interview = saveApplication("REPOSITORY-002", ApplicationStage.INTERVIEW);
+        Application decision = saveApplication("REPOSITORY-003", ApplicationStage.DECISION);
+        saveApplication("REPOSITORY-004", ApplicationStage.HIRED);
+        saveApplication("REPOSITORY-005", ApplicationStage.REJECTED);
+        entityManager.clear();
+
+        List<Application> activeApplications = applicationRepository
+                .findByCurrentStageInOrderByCreatedAtAscIdAsc(ApplicationStage.activeStages());
+
+        assertThat(activeApplications)
+                .extracting(Application::getId)
+                .containsExactlyInAnyOrder(
+                        documentReview.getId(),
+                        interview.getId(),
+                        decision.getId()
+                );
+        assertThat(activeApplications).allSatisfy(application -> {
+            assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
+                    .isLoaded(application, "candidate")).isTrue();
+            assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
+                    .isLoaded(application, "job")).isTrue();
+        });
+    }
+
+    private Application saveApplication(String jobCode, ApplicationStage stage) {
+        Job job = jobRepository.saveAndFlush(
+                new Job("Job " + jobCode, "Platform", jobCode, JobStatus.OPEN)
+        );
+        Candidate candidate = candidateRepository.saveAndFlush(
+                new Candidate("Candidate " + jobCode, jobCode.toLowerCase() + "@example.test")
+        );
+        return applicationRepository.saveAndFlush(new Application(
+                candidate,
+                job,
+                stage,
+                Instant.parse("2026-08-12T00:00:00Z")
+        ));
     }
 }

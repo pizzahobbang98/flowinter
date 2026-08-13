@@ -57,7 +57,7 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 
 ## 4. Application Read Model
 
-`GET /api/applications`는 Job, 현재 단계, 단계 진입 시각, 열린 HRWorkItem을 기준으로 HR이 병목을 파악할 수 있는 목록을 제공한다. 향후 `jobId`, `stage`, 담당자, 기한 초과 여부 기반 조회를 확장할 수 있다.
+`GET /api/applications`는 active Application(`DOCUMENT_REVIEW`, `INTERVIEW`, `DECISION`)만 대상으로 Job, 현재 단계, 단계 체류 시간, pending HRWorkItem 수, 면접관 배정 여부를 기준으로 HR이 운영 현황을 확인할 수 있는 목록을 제공한다. 응답은 생성 시각 오름차순(동일 시각이면 Application ID 오름차순)이며, Candidate 이름과 Job 제목을 포함한다. 이 목록 조회는 DB 운영 상태만 읽으며 Recruitment Risk 분석이나 Hermes 호출을 실행하지 않는다. 향후 `jobId`, `stage`, 담당자, 기한 초과 여부 기반 조회를 확장할 수 있다.
 
 `GET /api/applications/{applicationId}`는 다음 관점의 정보를 제공한다.
 

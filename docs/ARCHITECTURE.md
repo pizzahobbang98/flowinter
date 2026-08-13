@@ -57,6 +57,7 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - InterviewerAssignment Service (Application별 Assignment 존재 조회)
 - RecruitmentRiskContext 기반 Recruitment Risk Service 분석 (DB Context → 기존 Hermes 분석 경로)
 - applicationId 기반 Recruitment Risk REST API
+- active Application 기반 HR 운영 큐 조회 API (DB 운영 상태만 조회, Hermes 미호출)
 
 아직 미구현:
 

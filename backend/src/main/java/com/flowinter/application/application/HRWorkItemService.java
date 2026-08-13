@@ -1,5 +1,6 @@
 package com.flowinter.application.application;
 
+import com.flowinter.application.domain.Application;
 import com.flowinter.application.domain.ApplicationRepository;
 import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.application.domain.HRWorkItemStatus;
@@ -24,11 +25,15 @@ public class HRWorkItemService {
 
     @Transactional(readOnly = true)
     public long countPending(UUID applicationId) {
-        applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
 
+        return countPending(application);
+    }
+
+    public long countPending(Application application) {
         return hrWorkItemRepository.countByApplicationIdAndStatus(
-                applicationId,
+                application.getId(),
                 HRWorkItemStatus.PENDING
         );
     }

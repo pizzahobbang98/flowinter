@@ -97,11 +97,16 @@ public class ApplicationService {
     public long calculateHoursInCurrentStage(UUID applicationId) {
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
+
+        return calculateHoursInCurrentStage(application);
+    }
+
+    public long calculateHoursInCurrentStage(Application application) {
         Instant now = clock.instant();
 
         if (application.getCurrentStageEnteredAt().isAfter(now)) {
             throw new IllegalStateException(
-                    "Current stage enteredAt is in the future for application: " + applicationId
+                    "Current stage enteredAt is in the future for application: " + application.getId()
             );
         }
 

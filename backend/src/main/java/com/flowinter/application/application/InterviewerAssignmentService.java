@@ -1,5 +1,6 @@
 package com.flowinter.application.application;
 
+import com.flowinter.application.domain.Application;
 import com.flowinter.application.domain.ApplicationRepository;
 import com.flowinter.application.domain.InterviewerAssignmentRepository;
 import org.springframework.stereotype.Service;
@@ -23,9 +24,13 @@ public class InterviewerAssignmentService {
 
     @Transactional(readOnly = true)
     public boolean isAssigned(UUID applicationId) {
-        applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApplicationNotFoundException(applicationId));
 
-        return interviewerAssignmentRepository.existsByApplicationId(applicationId);
+        return isAssigned(application);
+    }
+
+    public boolean isAssigned(Application application) {
+        return interviewerAssignmentRepository.existsByApplicationId(application.getId());
     }
 }
