@@ -9,6 +9,7 @@ import com.flowinter.application.domain.Application;
 import com.flowinter.application.domain.ApplicationRepository;
 import com.flowinter.application.domain.ApplicationStage;
 import com.flowinter.application.domain.HRWorkItemRepository;
+import com.flowinter.application.domain.InterviewerProfileRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.JobRepository;
@@ -57,6 +58,9 @@ class DemoFixtureInitializerTest {
 
     @Autowired
     private HRWorkItemRepository hrWorkItemRepository;
+
+    @Autowired
+    private InterviewerProfileRepository interviewerProfileRepository;
 
     @Autowired
     private ApplicationService applicationService;
@@ -110,6 +114,7 @@ class DemoFixtureInitializerTest {
                 .contains(0L, 1L)
                 .anyMatch(count -> count >= 2);
         assertThat(hrWorkItemRepository.count()).isEqualTo(26);
+        assertThat(interviewerProfileRepository.count()).isEqualTo(13);
         assertThat(activeApplications)
                 .filteredOn(summary -> summary.currentStage() == ApplicationStage.INTERVIEW)
                 .filteredOn(ApplicationOperationSummary::interviewerAssigned)
@@ -133,6 +138,7 @@ class DemoFixtureInitializerTest {
         assertThat(jobRepository.count()).isEqualTo(10);
         assertThat(applicationRepository.count()).isEqualTo(35);
         assertThat(hrWorkItemRepository.count()).isEqualTo(26);
+        assertThat(interviewerProfileRepository.count()).isEqualTo(13);
         assertThat(hrWorkItemService.countPending(riskApplication.getId())).isEqualTo(3);
     }
 

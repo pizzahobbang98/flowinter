@@ -1,11 +1,15 @@
 package com.flowinter.application.presentation;
 
 import com.flowinter.application.application.ApplicationNotFoundException;
+import com.flowinter.application.application.ApplicationInterviewerCandidateQueryService;
+import com.flowinter.application.application.ApplicationInterviewerCandidatesResponse;
 import com.flowinter.application.application.ApplicationPendingWorkItemQueryService;
 import com.flowinter.application.application.ApplicationPendingWorkItemsResponse;
 import com.flowinter.application.application.ApplicationOperationQueryService;
 import com.flowinter.application.application.ApplicationOperationSummary;
 import com.flowinter.application.application.PendingHRWorkItem;
+import com.flowinter.application.application.InterviewerCandidate;
+import com.flowinter.application.application.InterviewerCandidateTeam;
 import com.flowinter.application.domain.ApplicationStage;
 import com.flowinter.application.domain.HRWorkItemStatus;
 import org.junit.jupiter.api.Test;
@@ -34,6 +38,9 @@ class ApplicationOperationControllerTest {
 
     @MockBean
     private ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService;
+
+    @MockBean
+    private ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService;
 
     @Test
     void returnsActiveApplicationOperationSummaries() throws Exception {
@@ -97,5 +104,32 @@ class ApplicationOperationControllerTest {
         mockMvc.perform(get("/api/applications/{applicationId}/work-items", applicationId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Application was not found."));
+    }
+
+    @Test
+    void returnsInterviewerCandidatesForAnApplication() throws Exception {
+        UUID applicationId = UUID.randomUUID();
+        UUID interviewerId = UUID.randomUUID();
+        when(applicationInterviewerCandidateQueryService.findCandidates(applicationId)).thenReturn(
+                new ApplicationInterviewerCandidatesResponse(
+                        new InterviewerCandidateTeam("Platform"),
+                        List.of(new InterviewerCandidate(
+                                interviewerId,
+                                "김도현",
+                                "demo.backend.lead@flowinter.test",
+                                "Backend Lead"
+                        ))
+                )
+        );
+
+        mockMvc.perform(get("/api/applications/{applicationId}/interviewer-candidates", applicationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.team.name").value("Platform"))
+                .andExpect(jsonPath("$.interviewers[0].id").value(interviewerId.toString()))
+                .andExpect(jsonPath("$.interviewers[0].name").value("김도현"))
+                .andExpect(jsonPath("$.interviewers[0].email").value("demo.backend.lead@flowinter.test"))
+                .andExpect(jsonPath("$.interviewers[0].roleTitle").value("Backend Lead"));
+
+        verify(applicationInterviewerCandidateQueryService).findCandidates(applicationId);
     }
 }

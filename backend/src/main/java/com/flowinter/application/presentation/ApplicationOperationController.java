@@ -1,6 +1,8 @@
 package com.flowinter.application.presentation;
 
 import com.flowinter.application.application.ApplicationNotFoundException;
+import com.flowinter.application.application.ApplicationInterviewerCandidateQueryService;
+import com.flowinter.application.application.ApplicationInterviewerCandidatesResponse;
 import com.flowinter.application.application.ApplicationOperationQueryService;
 import com.flowinter.application.application.ApplicationOperationSummary;
 import com.flowinter.application.application.ApplicationPendingWorkItemQueryService;
@@ -22,13 +24,16 @@ public class ApplicationOperationController {
 
     private final ApplicationOperationQueryService applicationOperationQueryService;
     private final ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService;
+    private final ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService;
 
     public ApplicationOperationController(
             ApplicationOperationQueryService applicationOperationQueryService,
-            ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService
+            ApplicationPendingWorkItemQueryService applicationPendingWorkItemQueryService,
+            ApplicationInterviewerCandidateQueryService applicationInterviewerCandidateQueryService
     ) {
         this.applicationOperationQueryService = applicationOperationQueryService;
         this.applicationPendingWorkItemQueryService = applicationPendingWorkItemQueryService;
+        this.applicationInterviewerCandidateQueryService = applicationInterviewerCandidateQueryService;
     }
 
     @GetMapping
@@ -41,6 +46,13 @@ public class ApplicationOperationController {
             @PathVariable UUID applicationId
     ) {
         return applicationPendingWorkItemQueryService.findPendingWorkItems(applicationId);
+    }
+
+    @GetMapping("/{applicationId}/interviewer-candidates")
+    public ApplicationInterviewerCandidatesResponse findInterviewerCandidates(
+            @PathVariable UUID applicationId
+    ) {
+        return applicationInterviewerCandidateQueryService.findCandidates(applicationId);
     }
 
     @ExceptionHandler(ApplicationNotFoundException.class)

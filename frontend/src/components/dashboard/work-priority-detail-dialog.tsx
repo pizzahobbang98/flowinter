@@ -1,13 +1,19 @@
 "use client";
 
 import { getApplicationStageLabel, StageBadge } from "@/components/dashboard/stage-badge";
-import { getInterviewerAssignmentLabel } from "@/lib/interviewer-assignment";
+import {
+  getInterviewerAssignmentLabel,
+  isInterviewerAssignmentRequired,
+} from "@/lib/interviewer-assignment";
+import { getInterviewerCandidates } from "@/lib/interviewer-candidates";
 import { getPendingHRWorkItems } from "@/lib/pending-hr-work-items";
 import type { RecruitmentWorkPriority } from "@/types/recruitment-work-priority";
+import type { InterviewerCandidatesResponse } from "@/types/interviewer-candidate";
 import type { PendingHRWorkItem } from "@/types/pending-hr-work-item";
 import { useEffect, useState } from "react";
 
 type WorkItemsState = "loading" | "success" | "error";
+type InterviewerCandidatesState = "loading" | "success" | "error";
 
 const workItemLabels: Record<string, string> = {
   "interviewer assignment": "면접관 배정",
@@ -38,8 +44,14 @@ export function WorkPriorityDetailDialog({
 }) {
   const [workItemsState, setWorkItemsState] = useState<WorkItemsState>("loading");
   const [workItems, setWorkItems] = useState<PendingHRWorkItem[]>([]);
+  const [interviewerCandidatesState, setInterviewerCandidatesState] = useState<InterviewerCandidatesState>("loading");
+  const [interviewerCandidates, setInterviewerCandidates] = useState<InterviewerCandidatesResponse | null>(null);
   const isDelayed = priority.hoursInCurrentStage >= 48;
   const interviewerAssignmentLabel = getInterviewerAssignmentLabel(
+    priority.currentStage,
+    priority.interviewerAssigned,
+  );
+  const shouldShowInterviewerCandidates = isInterviewerAssignmentRequired(
     priority.currentStage,
     priority.interviewerAssigned,
   );
@@ -68,6 +80,35 @@ export function WorkPriorityDetailDialog({
       isCurrent = false;
     };
   }, [priority.applicationId]);
+
+  useEffect(() => {
+    if (!shouldShowInterviewerCandidates) {
+      return;
+    }
+
+    let isCurrent = true;
+
+    async function loadInterviewerCandidates() {
+      setInterviewerCandidatesState("loading");
+      try {
+        const response = await getInterviewerCandidates(priority.applicationId);
+        if (!isCurrent) {
+          return;
+        }
+        setInterviewerCandidates(response);
+        setInterviewerCandidatesState("success");
+      } catch {
+        if (isCurrent) {
+          setInterviewerCandidatesState("error");
+        }
+      }
+    }
+
+    void loadInterviewerCandidates();
+    return () => {
+      isCurrent = false;
+    };
+  }, [priority.applicationId, shouldShowInterviewerCandidates]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -115,6 +156,50 @@ export function WorkPriorityDetailDialog({
           </DetailItem>
           <DetailItem label="면접관 상태">{interviewerAssignmentLabel}</DetailItem>
         </dl>
+
+        {shouldShowInterviewerCandidates && (
+          <section className="mt-7 rounded-xl border border-indigo-100 bg-indigo-50/50 p-5" aria-labelledby="interviewer-candidates-title">
+            <h3 className="font-semibold text-slate-950" id="interviewer-candidates-title">면접관 배정</h3>
+            {interviewerCandidatesState === "loading" && (
+              <p className="mt-3 text-sm leading-6 text-slate-700">면접 가능한 인원을 불러오는 중...</p>
+            )}
+            {interviewerCandidatesState === "error" && (
+              <p className="mt-3 text-sm leading-6 text-rose-700">면접 가능한 인원을 불러오지 못했습니다.</p>
+            )}
+            {interviewerCandidatesState === "success" && interviewerCandidates !== null && (
+              <>
+                <div className="mt-4 rounded-lg bg-white/80 p-4">
+                  <p className="text-xs font-semibold tracking-wide text-slate-500">관련 팀</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{interviewerCandidates.team.name}</p>
+                </div>
+                <div className="mt-5">
+                  <h4 className="text-sm font-semibold text-slate-900">면접 가능 인원</h4>
+                  {interviewerCandidates.interviewers.length === 0 ? (
+                    <p className="mt-3 text-sm leading-6 text-slate-700">현재 면접 가능한 인원이 등록되어 있지 않습니다.</p>
+                  ) : (
+                    <ul className="mt-3 space-y-3">
+                      {interviewerCandidates.interviewers.map((interviewer) => (
+                        <li className="rounded-lg bg-white/80 p-4" key={interviewer.id}>
+                          <p className="text-sm font-semibold text-slate-950">{interviewer.name}</p>
+                          <p className="mt-1 text-sm text-slate-700">{interviewer.roleTitle}</p>
+                          <p className="mt-1 text-sm text-slate-600">{interviewer.email}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <button
+                  className="mt-5 rounded-lg bg-indigo-200 px-4 py-2.5 text-sm font-semibold text-indigo-700"
+                  disabled
+                  title="면접관 참여 요청은 다음 단계에서 제공됩니다."
+                  type="button"
+                >
+                  면접관 참여 요청
+                </button>
+              </>
+            )}
+          </section>
+        )}
 
         <section className="mt-7 grid gap-4 md:grid-cols-2" aria-label="우선 확인 근거">
           <div className="rounded-xl bg-slate-50 p-5">

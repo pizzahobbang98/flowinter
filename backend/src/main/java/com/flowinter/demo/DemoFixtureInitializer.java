@@ -8,6 +8,8 @@ import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.application.domain.HRWorkItemStatus;
 import com.flowinter.application.domain.InterviewerAssignment;
 import com.flowinter.application.domain.InterviewerAssignmentRepository;
+import com.flowinter.application.domain.InterviewerProfile;
+import com.flowinter.application.domain.InterviewerProfileRepository;
 import com.flowinter.application.domain.StageHistory;
 import com.flowinter.application.domain.StageHistoryRepository;
 import com.flowinter.candidate.domain.Candidate;
@@ -37,6 +39,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
     private final StageHistoryRepository stageHistoryRepository;
     private final HRWorkItemRepository hrWorkItemRepository;
     private final InterviewerAssignmentRepository interviewerAssignmentRepository;
+    private final InterviewerProfileRepository interviewerProfileRepository;
     private final Clock clock;
 
     public DemoFixtureInitializer(
@@ -46,6 +49,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             StageHistoryRepository stageHistoryRepository,
             HRWorkItemRepository hrWorkItemRepository,
             InterviewerAssignmentRepository interviewerAssignmentRepository,
+            InterviewerProfileRepository interviewerProfileRepository,
             Clock clock
     ) {
         this.candidateRepository = candidateRepository;
@@ -54,6 +58,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         this.stageHistoryRepository = stageHistoryRepository;
         this.hrWorkItemRepository = hrWorkItemRepository;
         this.interviewerAssignmentRepository = interviewerAssignmentRepository;
+        this.interviewerProfileRepository = interviewerProfileRepository;
         this.clock = clock;
     }
 
@@ -71,6 +76,8 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         Job qaEngineer = findOrCreateJob("QA Engineer", "Quality Engineering", "DEMO-QA-001");
         Job productManager = findOrCreateJob("Product Manager", "Product", "DEMO-PM-001");
         Job uxuiDesigner = findOrCreateJob("UX/UI Designer", "Design", "DEMO-UX-001");
+
+        ensureDemoInterviewerProfiles();
 
         Application riskApplication = findOrCreateApplication(
                 findOrCreateCandidate("김지원", "demo.kim.jiwon@flowinter.test"),
@@ -198,6 +205,31 @@ public class DemoFixtureInitializer implements ApplicationRunner {
     private Job findOrCreateJob(String title, String departmentName, String jobCode) {
         return jobRepository.findByJobCode(jobCode)
                 .orElseGet(() -> jobRepository.save(new Job(title, departmentName, jobCode, JobStatus.OPEN)));
+    }
+
+    private void ensureDemoInterviewerProfiles() {
+        List.of(
+                new DemoInterviewerProfile("김도현", "demo.backend.lead@flowinter.test", "Platform", "Backend Lead", true),
+                new DemoInterviewerProfile("박준영", "demo.backend.senior@flowinter.test", "Platform", "Senior Backend Engineer", true),
+                new DemoInterviewerProfile("이수민", "demo.backend.engineer@flowinter.test", "Platform", "Backend Engineer", true),
+                new DemoInterviewerProfile("한지아", "demo.ai.lead@flowinter.test", "AI Platform", "AI Engineering Lead", true),
+                new DemoInterviewerProfile("정우성", "demo.ml.engineer@flowinter.test", "AI Platform", "Machine Learning Engineer", true),
+                new DemoInterviewerProfile("이도윤", "demo.data.lead@flowinter.test", "Data Platform", "Data Engineering Lead", true),
+                new DemoInterviewerProfile("박세진", "demo.data.senior@flowinter.test", "Data Platform", "Senior Data Engineer", true),
+                new DemoInterviewerProfile("김하늘", "demo.qa.lead@flowinter.test", "Quality Engineering", "QA Lead", true),
+                new DemoInterviewerProfile("오민석", "demo.qa.engineer@flowinter.test", "Quality Engineering", "QA Engineer", true),
+                new DemoInterviewerProfile("윤지호", "demo.product.lead@flowinter.test", "Product", "Product Lead", true),
+                new DemoInterviewerProfile("신예은", "demo.product.manager@flowinter.test", "Product", "Product Manager", true),
+                new DemoInterviewerProfile("최하린", "demo.design.lead@flowinter.test", "Design", "Design Lead", true),
+                new DemoInterviewerProfile("문서윤", "demo.uxui.designer@flowinter.test", "Design", "UX/UI Designer", true)
+        ).forEach(profile -> interviewerProfileRepository.findByEmail(profile.email())
+                .orElseGet(() -> interviewerProfileRepository.save(new InterviewerProfile(
+                        profile.name(),
+                        profile.email(),
+                        profile.departmentName(),
+                        profile.roleTitle(),
+                        profile.interviewerEligible()
+                ))));
     }
 
     private Application findOrCreateApplication(
@@ -355,6 +387,15 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             long hoursInCurrentStage,
             List<String> pendingWorkItemTypes,
             String interviewerReference
+    ) {
+    }
+
+    private record DemoInterviewerProfile(
+            String name,
+            String email,
+            String departmentName,
+            String roleTitle,
+            boolean interviewerEligible
     ) {
     }
 }
