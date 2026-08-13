@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ApplicationRepository extends JpaRepository<Application, UUID> {
@@ -18,4 +19,6 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     List<Application> findByCurrentStageInOrderByCreatedAtAscIdAsc(
             Collection<ApplicationStage> currentStages
     );
+
+    Optional<Application> findByCandidateIdAndJobId(UUID candidateId, UUID jobId);
 }

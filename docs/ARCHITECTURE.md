@@ -59,6 +59,7 @@ Candidate는 사람 정보만 보관한다. Application은 Job과 Candidate를 �
 - applicationId 기반 Recruitment Risk REST API
 - active Application 기반 HR 운영 큐 조회 API (DB 운영 상태만 조회, Hermes 미호출)
 - HR Dashboard의 명시적 Recruitment Risk 분석 action 및 Application별 결과 카드
+- `demo` profile 기반의 재현 가능한 HR 운영 데이터 fixture (서버 시작 시 AI 호출 없음)
 
 아직 미구현:
 

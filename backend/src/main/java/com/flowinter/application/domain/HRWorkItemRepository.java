@@ -7,4 +7,10 @@ import java.util.UUID;
 public interface HRWorkItemRepository extends JpaRepository<HRWorkItem, UUID> {
 
     long countByApplicationIdAndStatus(UUID applicationId, HRWorkItemStatus status);
+
+    boolean existsByApplicationIdAndTypeAndStatus(
+            UUID applicationId,
+            String type,
+            HRWorkItemStatus status
+    );
 }

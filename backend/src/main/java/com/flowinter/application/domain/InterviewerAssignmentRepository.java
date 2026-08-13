@@ -7,4 +7,9 @@ import java.util.UUID;
 public interface InterviewerAssignmentRepository extends JpaRepository<InterviewerAssignment, UUID> {
 
     boolean existsByApplicationId(UUID applicationId);
+
+    boolean existsByApplicationIdAndInterviewerReference(
+            UUID applicationId,
+            String interviewerReference
+    );
 }
