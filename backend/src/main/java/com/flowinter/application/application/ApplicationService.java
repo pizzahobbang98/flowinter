@@ -41,7 +41,7 @@ public class ApplicationService {
     }
 
     @Transactional
-    public Application create(UUID candidateId, UUID jobId) {
+    public Application create(UUID candidateId, UUID jobId, String applicationCode) {
         Candidate candidate = candidateRepository.findById(candidateId)
                 .orElseThrow(() -> new ApplicationCandidateNotFoundException(candidateId));
         Job job = jobRepository.findById(jobId)
@@ -58,6 +58,7 @@ public class ApplicationService {
         Application application = applicationRepository.save(new Application(
                 candidate,
                 job,
+                applicationCode,
                 ApplicationStage.DOCUMENT_REVIEW,
                 enteredAt
         ));

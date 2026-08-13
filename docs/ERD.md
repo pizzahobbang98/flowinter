@@ -38,6 +38,7 @@ erDiagram
 
     applications {
         UUID id PK
+        VARCHAR application_code UK
         UUID candidate_id FK
         UUID job_id FK
         VARCHAR current_stage
@@ -93,6 +94,7 @@ erDiagram
 - **Purpose**: 채용공고의 기준 정보를 저장한다.
 - **Current implementation**: 기존 Java `Job` Entity와 `JobStatus(OPEN, CLOSED)` 구현을 유지한다.
 - **Primary Key**: `id UUID`
+- **사람 친화적 식별자**: `application_code VARCHAR NOT NULL UNIQUE`. 예: `APP-2026-000001`. UUID는 시스템 내부 식별자이며, HR/Hermes는 동명이인 또는 여러 지원 이력을 정확히 식별할 때 applicationCode를 사용한다. `CandidateCode`는 현재 MVP 범위에 없다.
 - **주요 Column**: `title`, `department_name`, `job_code`, `status`, `created_at`, `updated_at`
 - **관계**: `jobs 1:N applications`
 

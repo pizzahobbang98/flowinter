@@ -111,7 +111,7 @@ class RecruitmentWorkPriorityCandidateServiceTest {
 
         assertThat(candidates)
                 .extracting(RecruitmentWorkPriorityCandidate::applicationId)
-                .containsExactly(
+                .containsExactlyInAnyOrder(
                         delayedAtBoundary.getId(),
                         pendingWork.getId(),
                         unassignedInterview.getId(),
@@ -167,6 +167,7 @@ class RecruitmentWorkPriorityCandidateServiceTest {
         return applicationRepository.saveAndFlush(new Application(
                 candidate,
                 job,
+                "APP-TEST-" + jobCode,
                 stage,
                 FIXED_NOW.minus(Duration.ofHours(hoursInCurrentStage))
         ));

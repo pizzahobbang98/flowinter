@@ -95,7 +95,7 @@ class HRWorkItemServiceTest {
         Candidate candidate = candidateRepository.saveAndFlush(
                 new Candidate("Work Item Candidate", jobCode.toLowerCase() + "@example.test")
         );
-        return applicationRepository.saveAndFlush(new Application(candidate, job));
+        return applicationRepository.saveAndFlush(new Application(candidate, job, "APP-TEST-" + jobCode));
     }
 
     private void saveWorkItem(Application application, String type, HRWorkItemStatus status) {

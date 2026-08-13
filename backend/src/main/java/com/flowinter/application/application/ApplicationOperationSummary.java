@@ -6,6 +6,7 @@ import java.util.UUID;
 
 public record ApplicationOperationSummary(
         UUID applicationId,
+        String applicationCode,
         String candidateName,
         String candidateEmail,
         String jobTitle,

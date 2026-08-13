@@ -46,6 +46,11 @@ public class ApplicationOperationController {
         return applicationOperationQueryService.findActiveApplications();
     }
 
+    @GetMapping("/by-code/{applicationCode}")
+    public ApplicationOperationSummary findApplicationByCode(@PathVariable String applicationCode) {
+        return applicationOperationQueryService.findApplicationByCode(applicationCode);
+    }
+
     @GetMapping("/{applicationId}/work-items")
     public ApplicationPendingWorkItemsResponse findPendingWorkItems(
             @PathVariable UUID applicationId

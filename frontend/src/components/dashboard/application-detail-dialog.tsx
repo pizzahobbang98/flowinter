@@ -54,6 +54,7 @@ export function ApplicationDetailDialog({
           <div>
             <p className="text-sm font-semibold tracking-[0.08em] text-indigo-700">지원자 채용 현황</p>
             <h2 className="mt-1 text-2xl font-bold text-slate-950" id="application-detail-title">{application.candidateName}</h2>
+            <p className="mt-1 text-sm font-medium text-indigo-700">지원번호 {application.applicationCode}</p>
             <p className="mt-1 text-sm text-slate-600">{application.candidateEmail}</p>
             <p className="mt-1 text-sm font-medium text-slate-700">{application.jobTitle}</p>
           </div>

@@ -45,7 +45,7 @@ class StageHistoryRepositoryTest {
                 new Candidate("Stage History Candidate", "stage.history@example.test")
         );
         Application savedApplication = applicationRepository.saveAndFlush(
-                new Application(savedCandidate, savedJob)
+                new Application(savedCandidate, savedJob, "APP-TEST-STAGE-HISTORY-001")
         );
         Instant enteredAt = Instant.parse("2026-08-11T10:00:00Z");
         StageHistory stageHistory = new StageHistory(

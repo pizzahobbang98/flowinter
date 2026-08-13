@@ -90,7 +90,10 @@ function ApplicationQueueRow({
       onKeyDown={handleRowKeyDown}
       tabIndex={0}
     >
-      <td className="px-6 py-4 text-sm font-semibold text-slate-900">{application.candidateName}</td>
+      <td className="px-6 py-4">
+        <p className="text-sm font-semibold text-slate-900">{application.candidateName}</p>
+        <p className="mt-1 text-xs font-medium text-slate-500">지원번호 {application.applicationCode}</p>
+      </td>
       <td className="px-6 py-4 text-sm text-slate-600">{application.jobTitle}</td>
       <td className="px-6 py-4"><StageBadge stage={application.currentStage} /></td>
       <td className="px-6 py-4">

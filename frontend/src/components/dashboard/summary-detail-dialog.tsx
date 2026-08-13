@@ -99,6 +99,7 @@ export function SummaryDetailDialog({
                 >
                   <span>
                     <span className="block text-sm font-semibold text-slate-950">{application.candidateName}</span>
+                    <span className="mt-1 block text-xs font-medium text-slate-500">지원번호 {application.applicationCode}</span>
                     <span className="mt-1 block text-sm text-slate-600">{application.jobTitle}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-slate-700">

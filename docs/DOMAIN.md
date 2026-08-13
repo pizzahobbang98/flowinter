@@ -33,10 +33,12 @@ Job
 ### 2.3 Application
 
 - **Purpose**: Candidate가 특정 Job에 지원한 한 건이며, 채용 운영의 핵심 Aggregate다.
+- **식별자**: `id(UUID)`는 시스템 내부 식별자이고, `applicationCode`는 HR/Hermes가 사용하는 사람이 읽을 수 있는 공식 지원번호다. `applicationCode`는 `APP-2026-000001` 형식으로 저장하며 `UNIQUE`, `NOT NULL`이다.
 - **관계**: 하나의 Application은 하나의 Candidate와 하나의 Job을 참조한다. Candidate와 Job은 각각 여러 Application을 가질 수 있다.
 - **핵심 상태**: `currentStage`, `currentStageEnteredAt`.
 - **책임**: 현재 채용 단계, Application Service가 처리하는 허용된 단계 변경, 관련 HRWorkItem과 실제 사람 면접 운영의 기준점을 제공한다.
 - **Domain Rule**: 재지원과 과거 지원 이력은 보존한다. Candidate는 동시에 하나의 활성 Application만 가질 수 있으며, 활성은 `HIRED`, `REJECTED`가 아닌 현재 단계를 뜻한다. Job이 달라도 기존 활성 Application이 있으면 새 Application을 만들 수 없다. 종료 후에는 다른 Job에 새 Application을 만들 수 있다. 이 규칙은 DB Unique Constraint가 아니라 Application Service가 `ApplicationRepository.existsByCandidateIdAndCurrentStageIn(...)`으로 확인해 생성 시 검증한다.
+- **식별 원칙**: 동일 이름의 Candidate 또는 Application이 여러 개일 수 있으므로 HR/Hermes는 이름만으로 특정 지원 건을 선택하지 않고 `applicationCode`를 사용한다. `CandidateCode`는 현재 MVP 범위에 없다.
 
 ### 2.4 ApplicationStage
 

@@ -33,6 +33,44 @@ import java.util.Map;
 @Profile("demo")
 public class DemoFixtureInitializer implements ApplicationRunner {
 
+    private static final Map<String, String> APPLICATION_CODES_BY_CANDIDATE_EMAIL = Map.ofEntries(
+            Map.entry("demo.kim.jiwon@flowinter.test", "APP-2026-000001"),
+            Map.entry("demo.park.minsu@flowinter.test", "APP-2026-000002"),
+            Map.entry("demo.lee.seoyeon@flowinter.test", "APP-2026-000003"),
+            Map.entry("demo.choi.yujin@flowinter.test", "APP-2026-000004"),
+            Map.entry("demo.yoon.closed@flowinter.test", "APP-2026-000005"),
+            Map.entry("demo.minjun@flowinter.test", "APP-2026-000006"),
+            Map.entry("demo.seoyun@flowinter.test", "APP-2026-000007"),
+            Map.entry("demo.jihoon@flowinter.test", "APP-2026-000008"),
+            Map.entry("demo.haeun@flowinter.test", "APP-2026-000009"),
+            Map.entry("demo.doyoon@flowinter.test", "APP-2026-000010"),
+            Map.entry("demo.subin@flowinter.test", "APP-2026-000011"),
+            Map.entry("demo.hyunwoo@flowinter.test", "APP-2026-000012"),
+            Map.entry("demo.yerin@flowinter.test", "APP-2026-000013"),
+            Map.entry("demo.taeyoon@flowinter.test", "APP-2026-000014"),
+            Map.entry("demo.jimin@flowinter.test", "APP-2026-000015"),
+            Map.entry("demo.seojun@flowinter.test", "APP-2026-000016"),
+            Map.entry("demo.harin@flowinter.test", "APP-2026-000017"),
+            Map.entry("demo.minjae@flowinter.test", "APP-2026-000018"),
+            Map.entry("demo.nayeon@flowinter.test", "APP-2026-000019"),
+            Map.entry("demo.junho@flowinter.test", "APP-2026-000020"),
+            Map.entry("demo.chaewon@flowinter.test", "APP-2026-000021"),
+            Map.entry("demo.siu@flowinter.test", "APP-2026-000022"),
+            Map.entry("demo.eunji@flowinter.test", "APP-2026-000023"),
+            Map.entry("demo.woojin@flowinter.test", "APP-2026-000024"),
+            Map.entry("demo.minseo@flowinter.test", "APP-2026-000025"),
+            Map.entry("demo.jiho@flowinter.test", "APP-2026-000026"),
+            Map.entry("demo.seohyun@flowinter.test", "APP-2026-000027"),
+            Map.entry("demo.dohyun@flowinter.test", "APP-2026-000028"),
+            Map.entry("demo.yujin@flowinter.test", "APP-2026-000029"),
+            Map.entry("demo.minseok@flowinter.test", "APP-2026-000030"),
+            Map.entry("demo.yewon@flowinter.test", "APP-2026-000031"),
+            Map.entry("demo.hyunjoon@flowinter.test", "APP-2026-000032"),
+            Map.entry("demo.sohee@flowinter.test", "APP-2026-000033"),
+            Map.entry("demo.jaemin@flowinter.test", "APP-2026-000034"),
+            Map.entry("demo.gaeun@flowinter.test", "APP-2026-000035")
+    );
+
     private final CandidateRepository candidateRepository;
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
@@ -325,6 +363,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         Application application = applicationRepository.save(new Application(
                 candidate,
                 job,
+                applicationCodeFor(candidate),
                 ApplicationStage.DOCUMENT_REVIEW,
                 documentReviewEnteredAt
         ));
@@ -349,6 +388,14 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         }
 
         return application;
+    }
+
+    private String applicationCodeFor(Candidate candidate) {
+        String applicationCode = APPLICATION_CODES_BY_CANDIDATE_EMAIL.get(candidate.getEmail());
+        if (applicationCode == null) {
+            throw new IllegalStateException("Demo application code is missing: " + candidate.getEmail());
+        }
+        return applicationCode;
     }
 
     private StageHistory transition(

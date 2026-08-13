@@ -56,7 +56,7 @@ class ApplicationServiceTest {
         Candidate candidate = saveCandidate();
         Job job = saveJob("BE-001");
 
-        Application application = applicationService.create(candidate.getId(), job.getId());
+        Application application = applicationService.create(candidate.getId(), job.getId(), "APP-TEST-CREATE-001");
 
         StageHistory stageHistory = stageHistoryRepository.findAll().getFirst();
         assertThat(application.getCandidate().getId()).isEqualTo(candidate.getId());
@@ -73,7 +73,7 @@ class ApplicationServiceTest {
     void rejectsMissingCandidate() {
         Job job = saveJob("BE-001");
 
-        assertThatThrownBy(() -> applicationService.create(UUID.randomUUID(), job.getId()))
+        assertThatThrownBy(() -> applicationService.create(UUID.randomUUID(), job.getId(), "APP-TEST-MISSING-CANDIDATE"))
                 .isInstanceOf(ApplicationCandidateNotFoundException.class);
     }
 
@@ -81,7 +81,7 @@ class ApplicationServiceTest {
     void rejectsMissingJob() {
         Candidate candidate = saveCandidate();
 
-        assertThatThrownBy(() -> applicationService.create(candidate.getId(), UUID.randomUUID()))
+        assertThatThrownBy(() -> applicationService.create(candidate.getId(), UUID.randomUUID(), "APP-TEST-MISSING-JOB"))
                 .isInstanceOf(ApplicationJobNotFoundException.class);
     }
 
@@ -210,6 +210,7 @@ class ApplicationServiceTest {
         Application application = applicationRepository.saveAndFlush(new Application(
                 candidate,
                 job,
+                "APP-TEST-NO-HISTORY",
                 ApplicationStage.DOCUMENT_REVIEW,
                 Instant.parse("2026-08-12T00:00:00Z")
         ));
@@ -272,11 +273,12 @@ class ApplicationServiceTest {
         applicationRepository.saveAndFlush(new Application(
                 candidate,
                 existingJob,
+                "APP-TEST-EXISTING-" + stage,
                 stage,
                 java.time.Instant.parse("2026-08-12T00:00:00Z")
         ));
 
-        assertThatThrownBy(() -> applicationService.create(candidate.getId(), newJob.getId()))
+        assertThatThrownBy(() -> applicationService.create(candidate.getId(), newJob.getId(), "APP-TEST-NEW-" + stage))
                 .isInstanceOf(ActiveApplicationAlreadyExistsException.class);
     }
 
@@ -287,11 +289,12 @@ class ApplicationServiceTest {
         applicationRepository.saveAndFlush(new Application(
                 candidate,
                 previousJob,
+                "APP-TEST-PREVIOUS-" + stage,
                 stage,
                 java.time.Instant.parse("2026-08-12T00:00:00Z")
         ));
 
-        Application application = applicationService.create(candidate.getId(), newJob.getId());
+        Application application = applicationService.create(candidate.getId(), newJob.getId(), "APP-TEST-NEW-" + stage);
 
         assertThat(application.getJob().getId()).isEqualTo(newJob.getId());
         assertThat(application.getCurrentStage()).isEqualTo(ApplicationStage.DOCUMENT_REVIEW);
@@ -310,13 +313,14 @@ class ApplicationServiceTest {
     private Application createApplication() {
         Candidate candidate = saveCandidate();
         Job job = saveJob("BE-001");
-        return applicationService.create(candidate.getId(), job.getId());
+        return applicationService.create(candidate.getId(), job.getId(), "APP-TEST-CREATE-" + UUID.randomUUID());
     }
 
     private Application createApplicationAt(Instant currentStageEnteredAt, String jobCode) {
         return applicationRepository.saveAndFlush(new Application(
                 saveCandidate(),
                 saveJob(jobCode),
+                "APP-TEST-" + jobCode,
                 ApplicationStage.DOCUMENT_REVIEW,
                 currentStageEnteredAt
         ));

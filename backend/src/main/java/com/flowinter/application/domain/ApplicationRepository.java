@@ -21,4 +21,7 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     );
 
     Optional<Application> findByCandidateIdAndJobId(UUID candidateId, UUID jobId);
+
+    @EntityGraph(attributePaths = {"candidate", "job"})
+    Optional<Application> findByApplicationCode(String applicationCode);
 }

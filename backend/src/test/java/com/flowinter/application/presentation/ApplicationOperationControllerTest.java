@@ -54,6 +54,7 @@ class ApplicationOperationControllerTest {
         when(applicationOperationQueryService.findActiveApplications()).thenReturn(List.of(
                 new ApplicationOperationSummary(
                         applicationId,
+                        "APP-2026-000001",
                         "김지원",
                         "j.support@example.test",
                         "Backend Engineer",
@@ -67,6 +68,7 @@ class ApplicationOperationControllerTest {
         mockMvc.perform(get("/api/applications"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].applicationId").value(applicationId.toString()))
+                .andExpect(jsonPath("$[0].applicationCode").value("APP-2026-000001"))
                 .andExpect(jsonPath("$[0].candidateName").value("김지원"))
                 .andExpect(jsonPath("$[0].candidateEmail").value("j.support@example.test"))
                 .andExpect(jsonPath("$[0].jobTitle").value("Backend Engineer"))
@@ -76,6 +78,43 @@ class ApplicationOperationControllerTest {
                 .andExpect(jsonPath("$[0].interviewerAssigned").value(false));
 
         verify(applicationOperationQueryService).findActiveApplications();
+    }
+
+    @Test
+    void returnsApplicationByApplicationCode() throws Exception {
+        UUID applicationId = UUID.randomUUID();
+        when(applicationOperationQueryService.findApplicationByCode("APP-2026-000002")).thenReturn(
+                new ApplicationOperationSummary(
+                        applicationId,
+                        "APP-2026-000002",
+                        "박민수",
+                        "demo.park.minsu@flowinter.test",
+                        "Backend Engineer",
+                        ApplicationStage.INTERVIEW,
+                        18,
+                        0,
+                        true
+                )
+        );
+
+        mockMvc.perform(get("/api/applications/by-code/{applicationCode}", "APP-2026-000002"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applicationId").value(applicationId.toString()))
+                .andExpect(jsonPath("$.applicationCode").value("APP-2026-000002"))
+                .andExpect(jsonPath("$.candidateName").value("박민수"))
+                .andExpect(jsonPath("$.candidateEmail").value("demo.park.minsu@flowinter.test"))
+                .andExpect(jsonPath("$.jobTitle").value("Backend Engineer"))
+                .andExpect(jsonPath("$.currentStage").value("INTERVIEW"));
+    }
+
+    @Test
+    void returnsNotFoundForAnUnknownApplicationCode() throws Exception {
+        when(applicationOperationQueryService.findApplicationByCode("APP-2026-999999"))
+                .thenThrow(new ApplicationNotFoundException("APP-2026-999999"));
+
+        mockMvc.perform(get("/api/applications/by-code/{applicationCode}", "APP-2026-999999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Application was not found."));
     }
 
     @Test

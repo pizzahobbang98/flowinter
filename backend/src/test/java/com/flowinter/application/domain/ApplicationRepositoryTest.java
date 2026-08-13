@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -43,7 +44,7 @@ class ApplicationRepositoryTest {
         Candidate savedCandidate = candidateRepository.saveAndFlush(
                 new Candidate("김지원", "j.support@example.test")
         );
-        Application application = new Application(savedCandidate, savedJob);
+        Application application = new Application(savedCandidate, savedJob, "APP-TEST-REPOSITORY-001");
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
         entityManager.clear();
@@ -58,10 +59,37 @@ class ApplicationRepositoryTest {
         assertThat(foundApplication.getCandidate().getName()).isEqualTo("김지원");
         assertThat(foundApplication.getJob().getId()).isEqualTo(savedJob.getId());
         assertThat(foundApplication.getJob().getTitle()).isEqualTo("Backend Developer");
+        assertThat(foundApplication.getApplicationCode()).isEqualTo("APP-TEST-REPOSITORY-001");
         assertThat(foundApplication.getCurrentStage()).isEqualTo(ApplicationStage.DOCUMENT_REVIEW);
         assertThat(foundApplication.getCurrentStageEnteredAt()).isAfterOrEqualTo(beforeSave);
         assertThat(foundApplication.getCreatedAt()).isAfterOrEqualTo(beforeSave);
         assertThat(foundApplication.getUpdatedAt()).isEqualTo(foundApplication.getCreatedAt());
+    }
+
+    @Test
+    void findsApplicationsByApplicationCodeAndRejectsDuplicateCodes() {
+        Application application = saveApplication("REPOSITORY-CODE-001", ApplicationStage.INTERVIEW);
+        entityManager.clear();
+
+        assertThat(applicationRepository.findByApplicationCode("APP-TEST-REPOSITORY-CODE-001"))
+                .hasValueSatisfying(found -> {
+                    assertThat(found.getId()).isEqualTo(application.getId());
+                    assertThat(found.getCandidate().getName()).isEqualTo("Candidate REPOSITORY-CODE-001");
+                    assertThat(found.getJob().getTitle()).isEqualTo("Job REPOSITORY-CODE-001");
+                });
+
+        Job duplicateJob = jobRepository.saveAndFlush(
+                new Job("Duplicate", "Platform", "REPOSITORY-CODE-002", JobStatus.OPEN)
+        );
+        Candidate duplicateCandidate = candidateRepository.saveAndFlush(
+                new Candidate("Duplicate", "duplicate@example.test")
+        );
+
+        assertThatThrownBy(() -> applicationRepository.saveAndFlush(new Application(
+                duplicateCandidate,
+                duplicateJob,
+                "APP-TEST-REPOSITORY-CODE-001"
+        ))).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
     @Test
@@ -80,10 +108,11 @@ class ApplicationRepositoryTest {
         applicationRepository.saveAndFlush(new Application(
                 candidate,
                 previousJob,
+                "APP-TEST-BE-002",
                 ApplicationStage.REJECTED,
                 previousStageEnteredAt
         ));
-        applicationRepository.saveAndFlush(new Application(candidate, currentJob));
+        applicationRepository.saveAndFlush(new Application(candidate, currentJob, "APP-TEST-AI-001"));
         entityManager.clear();
 
         assertThat(applicationRepository.findAll())
@@ -137,6 +166,7 @@ class ApplicationRepositoryTest {
         return applicationRepository.saveAndFlush(new Application(
                 candidate,
                 job,
+                "APP-TEST-" + jobCode,
                 stage,
                 Instant.parse("2026-08-12T00:00:00Z")
         ));

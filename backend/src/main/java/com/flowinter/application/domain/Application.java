@@ -43,6 +43,9 @@ public class Application {
     @JoinColumn(name = "job_id", nullable = false)
     private Job job;
 
+    @Column(name = "application_code", nullable = false, unique = true)
+    private String applicationCode;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "current_stage", nullable = false)
     private ApplicationStage currentStage;
@@ -59,18 +62,24 @@ public class Application {
     protected Application() {
     }
 
-    public Application(Candidate candidate, Job job) {
-        this(candidate, job, ApplicationStage.DOCUMENT_REVIEW, Instant.now());
+    public Application(
+            Candidate candidate,
+            Job job,
+            String applicationCode
+    ) {
+        this(candidate, job, applicationCode, ApplicationStage.DOCUMENT_REVIEW, Instant.now());
     }
 
     public Application(
             Candidate candidate,
             Job job,
+            String applicationCode,
             ApplicationStage currentStage,
             Instant currentStageEnteredAt
     ) {
         this.candidate = candidate;
         this.job = job;
+        this.applicationCode = applicationCode;
         this.currentStage = currentStage;
         this.currentStageEnteredAt = currentStageEnteredAt;
     }
@@ -102,6 +111,10 @@ public class Application {
 
     public Job getJob() {
         return job;
+    }
+
+    public String getApplicationCode() {
+        return applicationCode;
     }
 
     public ApplicationStage getCurrentStage() {

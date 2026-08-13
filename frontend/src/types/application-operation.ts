@@ -2,6 +2,7 @@ export type ApplicationStage = "DOCUMENT_REVIEW" | "INTERVIEW" | "DECISION";
 
 export type ApplicationOperationSummary = {
   applicationId: string;
+  applicationCode: string;
   candidateName: string;
   candidateEmail: string;
   jobTitle: string;

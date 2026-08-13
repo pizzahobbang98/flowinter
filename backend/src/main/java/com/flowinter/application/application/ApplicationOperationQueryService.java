@@ -37,9 +37,16 @@ public class ApplicationOperationQueryService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public ApplicationOperationSummary findApplicationByCode(String applicationCode) {
+        return toSummary(applicationRepository.findByApplicationCode(applicationCode)
+                .orElseThrow(() -> new ApplicationNotFoundException(applicationCode)));
+    }
+
     private ApplicationOperationSummary toSummary(Application application) {
         return new ApplicationOperationSummary(
                 application.getId(),
+                application.getApplicationCode(),
                 application.getCandidate().getName(),
                 application.getCandidate().getEmail(),
                 application.getJob().getTitle(),

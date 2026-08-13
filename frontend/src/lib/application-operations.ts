@@ -22,6 +22,7 @@ function isApplicationOperationSummary(value: unknown): value is ApplicationOper
   const summary = value as Record<string, unknown>;
   return (
     typeof summary.applicationId === "string" &&
+    typeof summary.applicationCode === "string" &&
     typeof summary.candidateName === "string" &&
     typeof summary.candidateEmail === "string" &&
     typeof summary.jobTitle === "string" &&

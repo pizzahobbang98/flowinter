@@ -94,7 +94,7 @@ class InterviewerAssignmentServiceTest {
         Candidate candidate = candidateRepository.saveAndFlush(
                 new Candidate("Interviewer Assignment Candidate", jobCode.toLowerCase() + "@example.test")
         );
-        return applicationRepository.saveAndFlush(new Application(candidate, job));
+        return applicationRepository.saveAndFlush(new Application(candidate, job, "APP-TEST-" + jobCode));
     }
 
     private void saveAssignment(Application application, String email) {

@@ -1,4 +1,9 @@
 spring:
+  sql:
+    init:
+      mode: always
+      separator: "@@"
+      schema-locations: classpath:db/demo/application-code-migration.sql
   jpa:
     hibernate:
       ddl-auto: update

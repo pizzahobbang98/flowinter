@@ -173,6 +173,7 @@ class ApplicationInterviewerCandidateQueryServiceTest {
         return applicationRepository.saveAndFlush(new Application(
                 candidate,
                 job,
+                "APP-TEST-" + jobCode,
                 currentStage,
                 Instant.parse("2026-08-13T00:00:00Z")
         ));

@@ -134,6 +134,7 @@ class ApplicationOperationQueryServiceTest {
                 .singleElement()
                 .isEqualTo(new ApplicationOperationSummary(
                         interviewApplication.getId(),
+                        "APP-TEST-OPS-001",
                         "김지원",
                         "ops-001@example.test",
                         "Backend Engineer",
@@ -154,6 +155,27 @@ class ApplicationOperationQueryServiceTest {
                 });
     }
 
+    @Test
+    void findsAnApplicationByItsOfficialApplicationCode() {
+        Application application = createApplication(
+                "박민수",
+                "Backend Engineer",
+                "OPS-BY-CODE",
+                ApplicationStage.INTERVIEW,
+                FIXED_NOW.minus(Duration.ofHours(18))
+        );
+
+        ApplicationOperationSummary summary = applicationOperationQueryService
+                .findApplicationByCode("APP-TEST-OPS-BY-CODE");
+
+        assertThat(summary.applicationId()).isEqualTo(application.getId());
+        assertThat(summary.applicationCode()).isEqualTo("APP-TEST-OPS-BY-CODE");
+        assertThat(summary.candidateName()).isEqualTo("박민수");
+        assertThat(summary.candidateEmail()).isEqualTo("ops-by-code@example.test");
+        assertThat(summary.jobTitle()).isEqualTo("Backend Engineer");
+        assertThat(summary.currentStage()).isEqualTo(ApplicationStage.INTERVIEW);
+    }
+
     private Application createApplication(
             String candidateName,
             String jobTitle,
@@ -167,7 +189,9 @@ class ApplicationOperationQueryServiceTest {
         Job job = jobRepository.saveAndFlush(
                 new Job(jobTitle, "Operations", jobCode, JobStatus.OPEN)
         );
-        return applicationRepository.saveAndFlush(new Application(candidate, job, stage, enteredAt));
+        return applicationRepository.saveAndFlush(new Application(
+                candidate, job, "APP-TEST-" + jobCode, stage, enteredAt
+        ));
     }
 
     private void saveWorkItem(Application application, HRWorkItemStatus status) {

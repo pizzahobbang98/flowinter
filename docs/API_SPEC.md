@@ -23,6 +23,7 @@ Flowinter v2 API는 HR 채용 운영을 위해 Candidate, Job, Application, Stag
 | Base URL | `/api` |
 | Timestamp | ISO-8601 UTC 문자열 |
 | ID | UUID 문자열 |
+| Application Code | HR/Hermes가 사용하는 공식 지원번호. `APP-2026-000001` 형식, `UNIQUE NOT NULL` |
 | Application Stage | DB `VARCHAR`, Java `EnumType.STRING` 기반 Enum |
 | Candidate email | 연락처이며 Candidate 또는 Application의 단일 Unique 제약 기준이 아님 |
 | Decision authority | `HIRED`, `REJECTED` 종료 단계 이동은 HR의 명시적 결정만 허용 |
@@ -60,7 +61,9 @@ Candidate는 `HIRED`, `REJECTED`가 아닌 Application을 동시에 하나만 �
 
 ## 4. Application Read Model
 
-`GET /api/applications`는 active Application(`DOCUMENT_REVIEW`, `INTERVIEW`, `DECISION`)만 대상으로 Job, 현재 단계, 단계 체류 시간, pending HRWorkItem 수, 면접관 배정 여부를 기준으로 HR이 운영 현황을 확인할 수 있는 목록을 제공한다. 응답은 생성 시각 오름차순(동일 시각이면 Application ID 오름차순)이며, Candidate 이름·이메일과 Job 제목을 포함한다. Candidate email은 운영 큐 테이블이 아닌 선택된 Application의 상세 UI에서만 사용한다. 이 목록 조회는 DB 운영 상태만 읽으며 Recruitment Risk 분석이나 Hermes 호출을 실행하지 않는다. 향후 `jobId`, `stage`, 담당자, 기한 초과 여부 기반 조회를 확장할 수 있다.
+`GET /api/applications`는 active Application(`DOCUMENT_REVIEW`, `INTERVIEW`, `DECISION`)만 대상으로 Job, 현재 단계, 단계 체류 시간, pending HRWorkItem 수, 면접관 배정 여부를 기준으로 HR이 운영 현황을 확인할 수 있는 목록을 제공한다. 응답은 생성 시각 오름차순(동일 시각이면 Application ID 오름차순)이며, 내부 UUID인 `applicationId`와 사람이 읽는 공식 지원번호 `applicationCode`(`APP-2026-000001`) 및 Candidate 이름·이메일과 Job 제목을 포함한다. Candidate email은 운영 큐 테이블이 아닌 선택된 Application의 상세 UI에서만 사용한다. 이 목록 조회는 DB 운영 상태만 읽으며 Recruitment Risk 분석이나 Hermes 호출을 실행하지 않는다. 향후 `jobId`, `stage`, 담당자, 기한 초과 여부 기반 조회를 확장할 수 있다.
+
+`GET /api/applications/by-code/{applicationCode}`는 공식 지원번호로 하나의 Application을 조회한다. 동명이인이나 여러 지원 이력이 있을 때 이름만으로 임의 선택하지 않고 `applicationCode`를 사용한다. 성공 응답에는 `applicationId`, `applicationCode`, `candidateName`, `candidateEmail`, `jobTitle`, `currentStage`와 기존 운영 요약 필드가 포함되며, 코드가 없으면 `404 Not Found` ProblemDetail을 반환한다.
 
 `GET /api/applications/{applicationId}`는 다음 관점의 정보를 제공한다.
 

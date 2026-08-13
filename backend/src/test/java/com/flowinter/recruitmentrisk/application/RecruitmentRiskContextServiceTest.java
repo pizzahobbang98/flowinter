@@ -162,7 +162,7 @@ class RecruitmentRiskContextServiceTest {
                 new Candidate("Risk Context Candidate", jobCode.toLowerCase() + "@example.test")
         );
         return applicationRepository.saveAndFlush(
-                new Application(candidate, job, stage, currentStageEnteredAt)
+                new Application(candidate, job, "APP-TEST-" + jobCode, stage, currentStageEnteredAt)
         );
     }
 

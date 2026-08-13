@@ -23,6 +23,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles({"test", "demo"})
+@TestPropertySource(properties = "spring.sql.init.mode=never")
 @Import({
         DemoFixtureInitializer.class,
         ApplicationService.class,
@@ -89,6 +91,7 @@ class DemoFixtureInitializerTest {
         ).orElseThrow();
 
         assertThat(riskApplication.getCurrentStage()).isEqualTo(ApplicationStage.INTERVIEW);
+        assertThat(riskApplication.getApplicationCode()).isEqualTo("APP-2026-000001");
         assertThat(applicationService.calculateHoursInCurrentStage(riskApplication.getId())).isEqualTo(73);
         assertThat(hrWorkItemService.countPending(riskApplication.getId())).isEqualTo(3);
         assertThat(interviewerAssignmentService.isAssigned(riskApplication.getId())).isFalse();
@@ -127,6 +130,14 @@ class DemoFixtureInitializerTest {
                 candidateRepository.findByEmail("demo.seojun@flowinter.test").orElseThrow().getId(),
                 jobRepository.findByJobCode("DEMO-AI-001").orElseThrow().getId()
         ).orElseThrow();
+        assertThat(normalInterview.getApplicationCode()).isEqualTo("APP-2026-000002");
+        assertThat(aiCalendarInterview.getApplicationCode()).isEqualTo("APP-2026-000016");
+        assertThat(applicationRepository.findByApplicationCode("APP-2026-000004"))
+                .hasValueSatisfying(application -> assertThat(application.getCandidate().getName())
+                        .isEqualTo("최유진"));
+        assertThat(applicationRepository.findAll())
+                .extracting(Application::getApplicationCode)
+                .doesNotHaveDuplicates();
         assertThat(interviewerAssignmentRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(
                 normalInterview.getId()
         )).extracting(assignment -> assignment.getInterviewerProfile().getEmail())
@@ -172,6 +183,11 @@ class DemoFixtureInitializerTest {
                 aiCalendarInterview.getId()
         )).hasSize(2);
         assertThat(hrWorkItemService.countPending(riskApplication.getId())).isEqualTo(3);
+        assertThat(applicationRepository.findByCandidateIdAndJobId(
+                kimJiwon.getId(),
+                jobRepository.findByJobCode("DEMO-BE-001").orElseThrow().getId()
+        )).hasValueSatisfying(application -> assertThat(application.getApplicationCode())
+                .isEqualTo("APP-2026-000001"));
     }
 
     @TestConfiguration(proxyBeanMethods = false)
