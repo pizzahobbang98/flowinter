@@ -18,7 +18,7 @@ function AssignmentStatus({ assigned }: { assigned: boolean }) {
   ) : (
     <span className="inline-flex items-center gap-2 text-sm font-medium text-rose-700">
       <span aria-hidden="true" className="h-2 w-2 rounded-full bg-rose-500" />
-      미배정
+      배정 필요
     </span>
   );
 }
@@ -77,15 +77,15 @@ export function RiskAnalysisAction({
             {application.hoursInCurrentStage}시간
             {isDelayed && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                지연
+                진행 지연
               </span>
             )}
           </div>
         </td>
         <td className="px-6 py-4 text-sm text-slate-700">
           {application.pendingWorkItemCount === 0
-            ? "처리 대기 없음"
-            : `${application.pendingWorkItemCount}건 대기`}
+            ? "없음"
+            : `${application.pendingWorkItemCount}건`}
         </td>
         <td className="px-6 py-4"><AssignmentStatus assigned={application.interviewerAssigned} /></td>
         <td className="px-6 py-4">
@@ -101,7 +101,7 @@ export function RiskAnalysisAction({
                 ? "분석 중..."
                 : analysisResult !== null
                   ? "다시 분석"
-                  : "운영 리스크 분석"}
+                  : "채용 운영 리스크 분석"}
             </button>
             <p aria-live="polite" className="min-h-4 text-xs">
               {analysisState === "success" && analysisResult !== null && (

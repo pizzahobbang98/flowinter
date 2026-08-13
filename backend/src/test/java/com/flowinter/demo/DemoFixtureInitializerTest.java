@@ -8,6 +8,7 @@ import com.flowinter.application.application.InterviewerAssignmentService;
 import com.flowinter.application.domain.Application;
 import com.flowinter.application.domain.ApplicationRepository;
 import com.flowinter.application.domain.ApplicationStage;
+import com.flowinter.application.domain.HRWorkItemRepository;
 import com.flowinter.candidate.domain.Candidate;
 import com.flowinter.candidate.domain.CandidateRepository;
 import com.flowinter.job.domain.JobRepository;
@@ -55,6 +56,9 @@ class DemoFixtureInitializerTest {
     private ApplicationRepository applicationRepository;
 
     @Autowired
+    private HRWorkItemRepository hrWorkItemRepository;
+
+    @Autowired
     private ApplicationService applicationService;
 
     @Autowired
@@ -80,16 +84,55 @@ class DemoFixtureInitializerTest {
         assertThat(applicationService.calculateHoursInCurrentStage(riskApplication.getId())).isEqualTo(73);
         assertThat(hrWorkItemService.countPending(riskApplication.getId())).isEqualTo(3);
         assertThat(interviewerAssignmentService.isAssigned(riskApplication.getId())).isFalse();
-        assertThat(applicationOperationQueryService.findActiveApplications())
+        var activeApplications = applicationOperationQueryService.findActiveApplications();
+
+        assertThat(candidateRepository.count()).isEqualTo(35);
+        assertThat(jobRepository.count()).isEqualTo(10);
+        assertThat(applicationRepository.count()).isEqualTo(35);
+        assertThat(activeApplications).hasSize(31);
+        assertThat(applicationRepository.findAll())
+                .filteredOn(application -> application.getCurrentStage().isTerminal())
+                .hasSize(4);
+        assertThat(activeApplications)
+                .filteredOn(summary -> summary.currentStage() == ApplicationStage.DOCUMENT_REVIEW)
+                .hasSize(9);
+        assertThat(activeApplications)
+                .filteredOn(summary -> summary.currentStage() == ApplicationStage.INTERVIEW)
+                .hasSize(14);
+        assertThat(activeApplications)
+                .filteredOn(summary -> summary.currentStage() == ApplicationStage.DECISION)
+                .hasSize(8);
+        assertThat(activeApplications)
+                .filteredOn(summary -> summary.hoursInCurrentStage() >= 48)
+                .hasSize(9);
+        assertThat(activeApplications)
+                .extracting(ApplicationOperationSummary::pendingWorkItemCount)
+                .contains(0L, 1L)
+                .anyMatch(count -> count >= 2);
+        assertThat(hrWorkItemRepository.count()).isEqualTo(26);
+        assertThat(activeApplications)
+                .filteredOn(summary -> summary.currentStage() == ApplicationStage.INTERVIEW)
+                .filteredOn(ApplicationOperationSummary::interviewerAssigned)
+                .hasSize(9);
+        assertThat(activeApplications)
+                .filteredOn(summary -> summary.currentStage() == ApplicationStage.INTERVIEW)
+                .filteredOn(summary -> !summary.interviewerAssigned())
+                .hasSize(5);
+        assertThat(activeApplications)
                 .extracting(ApplicationOperationSummary::candidateName)
-                .containsExactlyInAnyOrder("김지원", "박민수", "이서연", "최유진")
-                .doesNotContain("윤종료");
+                .contains("김지원", "박민수", "이서연", "최유진")
+                .doesNotContain("윤종료", "양소희", "성재민", "진가은");
+        assertThat(applicationRepository.findAll())
+                .filteredOn(application -> !application.getCurrentStage().isTerminal())
+                .extracting(application -> application.getCandidate().getId())
+                .doesNotHaveDuplicates();
 
         demoFixtureInitializer.run(new DefaultApplicationArguments());
 
-        assertThat(candidateRepository.count()).isEqualTo(5);
-        assertThat(jobRepository.count()).isEqualTo(2);
-        assertThat(applicationRepository.count()).isEqualTo(5);
+        assertThat(candidateRepository.count()).isEqualTo(35);
+        assertThat(jobRepository.count()).isEqualTo(10);
+        assertThat(applicationRepository.count()).isEqualTo(35);
+        assertThat(hrWorkItemRepository.count()).isEqualTo(26);
         assertThat(hrWorkItemService.countPending(riskApplication.getId())).isEqualTo(3);
     }
 

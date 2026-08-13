@@ -2,19 +2,24 @@ import type { ApplicationOperationSummary } from "@/types/application-operation"
 import type { RecruitmentRiskResult } from "@/types/recruitment-risk";
 
 function formatIssueType(issueType: string): string {
-  if (issueType === "MULTIPLE_ISSUES") {
-    return "복합 운영 이슈";
-  }
+  const labels: Record<string, string> = {
+    STAGE_DELAY: "채용 단계 진행 지연",
+    PENDING_WORK: "미처리 HR 업무",
+    INTERVIEWER_NOT_ASSIGNED: "면접관 배정 필요",
+    MULTIPLE_ISSUES: "여러 항목 확인 필요",
+  };
 
-  return issueType
-    .split("_")
-    .filter(Boolean)
-    .map((word) => `${word.slice(0, 1)}${word.slice(1).toLowerCase()}`)
-    .join(" ");
+  return labels[issueType] ?? "확인이 필요한 내용";
 }
 
 function formatRiskLevel(riskLevel: string): string {
-  return riskLevel === "HIGH" ? "높음" : riskLevel;
+  const labels: Record<string, string> = {
+    HIGH: "확인 필요",
+    MEDIUM: "확인 권장",
+    LOW: "참고",
+  };
+
+  return labels[riskLevel] ?? "확인 필요";
 }
 
 function riskLevelStyle(riskLevel: string): string {
@@ -40,13 +45,13 @@ export function RecruitmentRiskCard({
           </h3>
         </div>
         <span className={`inline-flex w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${riskLevelStyle(result.riskLevel)}`}>
-          위험 수준: {formatRiskLevel(result.riskLevel)}
+          확인 필요 수준: {formatRiskLevel(result.riskLevel)}
         </span>
       </div>
 
       <dl className="mt-5 grid gap-4 md:grid-cols-2">
         <div className="rounded-lg bg-white p-4 ring-1 ring-slate-200">
-          <dt className="text-xs font-semibold tracking-wide text-slate-500">위험 유형</dt>
+          <dt className="text-xs font-semibold tracking-wide text-slate-500">확인이 필요한 내용</dt>
           <dd className="mt-2 text-sm font-semibold text-slate-900">{formatIssueType(result.issueType)}</dd>
         </div>
         {result.recommendedAction !== null && (
@@ -57,14 +62,14 @@ export function RecruitmentRiskCard({
         )}
         {result.reason !== null && (
           <div className="rounded-lg bg-white p-4 ring-1 ring-slate-200 md:col-span-2">
-            <dt className="text-xs font-semibold tracking-wide text-slate-500">분석 사유</dt>
+            <dt className="text-xs font-semibold tracking-wide text-slate-500">확인 이유</dt>
             <dd className="mt-2 text-sm leading-6 text-slate-700">{result.reason}</dd>
           </div>
         )}
       </dl>
 
       <p className="mt-5 border-t border-indigo-100 pt-4 text-xs leading-5 text-slate-600">
-        AI 기반 운영 보조 신호이며, 최종 판단은 HR 담당자가 수행합니다.
+        AI 분석 결과는 HR 담당자의 검토를 돕는 참고 정보이며, 최종 판단은 HR 담당자가 수행합니다.
       </p>
     </section>
   );

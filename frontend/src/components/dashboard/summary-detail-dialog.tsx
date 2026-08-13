@@ -12,19 +12,19 @@ const dialogCopy: Record<SummaryKind, { title: string; description: string; empt
     empty: "현재 진행 중인 지원자가 없습니다.",
   },
   delayed: {
-    title: "지연 지원자",
-    description: "단계 체류 시간이 48시간 이상인 지원자입니다.",
-    empty: "현재 지연된 지원자가 없습니다.",
+    title: "진행 지연 지원자",
+    description: "현재 단계에서 48시간 이상 경과한 지원자입니다.",
+    empty: "현재 진행이 지연된 지원자가 없습니다.",
   },
   pendingWork: {
-    title: "처리 대기 업무",
-    description: "처리 대기 업무가 하나 이상 있는 지원자입니다.",
-    empty: "처리 대기 업무가 있는 지원자가 없습니다.",
+    title: "미처리 HR 업무",
+    description: "HR 담당자의 확인·처리가 필요한 업무입니다.",
+    empty: "현재 미처리 HR 업무가 없습니다.",
   },
   unassignedInterview: {
-    title: "면접관 미배정",
-    description: "면접 단계이지만 면접관이 배정되지 않은 지원자입니다.",
-    empty: "면접관 미배정 지원자가 없습니다.",
+    title: "면접관 배정 필요",
+    description: "면접 단계에 있지만 아직 면접관이 배정되지 않은 지원자입니다.",
+    empty: "현재 면접관 배정이 필요한 지원자가 없습니다.",
   },
 };
 
@@ -40,6 +40,10 @@ export function SummaryDetailDialog({
   onSelectApplication: (application: ApplicationOperationSummary) => void;
 }) {
   const copy = dialogCopy[summaryKind];
+  const pendingWorkItemTotal = applications.reduce(
+    (total, application) => total + application.pendingWorkItemCount,
+    0,
+  );
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -63,9 +67,13 @@ export function SummaryDetailDialog({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold tracking-[0.08em] text-indigo-700">운영 현황 상세</p>
+            <p className="text-sm font-semibold tracking-[0.08em] text-indigo-700">채용 현황 상세</p>
             <h2 className="mt-1 text-2xl font-bold text-slate-950" id="summary-detail-title">{copy.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{copy.description}</p>
+            <p className="mt-2 text-sm text-slate-600">
+              {summaryKind === "pendingWork"
+                ? `총 ${pendingWorkItemTotal}건의 HR 업무가 ${applications.length}명의 지원자에게 남아 있습니다.`
+                : copy.description}
+            </p>
           </div>
           <button
             aria-label="상세보기 닫기"
@@ -95,8 +103,8 @@ export function SummaryDetailDialog({
                   <span className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
                     {summaryKind !== "pendingWork" && <StageBadge stage={application.currentStage} />}
                     {summaryKind !== "pendingWork" && <span>{application.hoursInCurrentStage}시간</span>}
-                    {summaryKind === "pendingWork" && <span>처리 대기 {application.pendingWorkItemCount}건</span>}
-                    {summaryKind === "unassignedInterview" && <span className="font-medium text-rose-700">면접관 미배정</span>}
+                    {summaryKind === "pendingWork" && <span>{application.pendingWorkItemCount}건</span>}
+                    {summaryKind === "unassignedInterview" && <span className="font-medium text-rose-700">면접관 배정 필요</span>}
                   </span>
                 </button>
               </li>

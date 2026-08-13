@@ -61,8 +61,12 @@ class RecruitmentRiskServiceTest {
                 .contains("interviewerAssigned: false")
                 .contains("Do not generate or recommend interview questions.")
                 .contains("Do not create an interview guide.")
-                .contains("Keep riskLevel and issueType as the tool result values.")
-                .contains("Write reason and recommendedAction in Korean.");
+                .contains("Keep riskLevel and issueType as the tool result values exactly as returned by the tool.")
+                .contains("Write reason and recommendedAction in natural Korean for an HR operator.")
+                .contains("Include the supplied numeric values when they are relevant.")
+                .contains("Do not expose internal labels such as STAGE_DELAY, PENDING_WORK, INTERVIEWER_NOT_ASSIGNED, MULTIPLE_ISSUES, or HIGH")
+                .contains("Do not infer or claim facts that are not in the supplied values")
+                .contains("Do not recommend hiring, rejecting, cancelling an interview, or stopping recruitment.");
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.flowinter.demo;
 
 import com.flowinter.application.domain.ApplicationRepository;
+import com.flowinter.candidate.domain.CandidateRepository;
+import com.flowinter.job.domain.JobRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -23,9 +25,17 @@ class DemoFixtureProfileTest {
     @Autowired
     private ApplicationRepository applicationRepository;
 
+    @Autowired
+    private CandidateRepository candidateRepository;
+
+    @Autowired
+    private JobRepository jobRepository;
+
     @Test
     void doesNotRegisterOrCreateDemoDataOutsideTheDemoProfile() {
         assertThat(applicationContext.getBeansOfType(DemoFixtureInitializer.class)).isEmpty();
         assertThat(applicationRepository.count()).isZero();
+        assertThat(candidateRepository.count()).isZero();
+        assertThat(jobRepository.count()).isZero();
     }
 }

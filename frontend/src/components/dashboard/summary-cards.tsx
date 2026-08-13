@@ -25,7 +25,7 @@ export function SummaryCards({
   onSelect: (summaryKind: SummaryKind) => void;
 }) {
   return (
-    <section aria-label="운영 현황 요약" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="채용 현황 요약" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {metrics.map((metric) => (
         <button
           aria-label={`${metric.label} 상세 보기`}

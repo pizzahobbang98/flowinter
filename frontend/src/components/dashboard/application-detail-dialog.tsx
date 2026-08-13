@@ -14,9 +14,9 @@ export function ApplicationDetailDialog({
   const isDelayed = application.hoursInCurrentStage >= 48;
   const isUnassignedInterview = application.currentStage === "INTERVIEW" && !application.interviewerAssigned;
   const operationMessages = [
-    isDelayed ? "단계 체류 시간이 48시간을 초과했습니다." : null,
-    application.pendingWorkItemCount > 0 ? `처리 대기 업무가 ${application.pendingWorkItemCount}건 있습니다.` : null,
-    isUnassignedInterview ? "면접 단계이지만 면접관이 배정되지 않았습니다." : null,
+    isDelayed ? "현재 단계에서 48시간 이상 경과했습니다." : null,
+    application.pendingWorkItemCount > 0 ? `미처리 HR 업무가 ${application.pendingWorkItemCount}건 있습니다.` : null,
+    isUnassignedInterview ? "면접관 배정이 필요합니다." : null,
   ].filter((message): message is string => message !== null);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function ApplicationDetailDialog({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold tracking-[0.08em] text-indigo-700">지원자 상세</p>
+            <p className="text-sm font-semibold tracking-[0.08em] text-indigo-700">지원자 채용 현황</p>
             <h2 className="mt-1 text-2xl font-bold text-slate-950" id="application-detail-title">{application.candidateName}</h2>
             <p className="mt-1 text-sm text-slate-600">{application.candidateEmail}</p>
             <p className="mt-1 text-sm font-medium text-slate-700">{application.jobTitle}</p>
@@ -58,24 +58,24 @@ export function ApplicationDetailDialog({
 
         <dl className="mt-7 grid gap-4 sm:grid-cols-2">
           <DetailItem label="현재 단계"><StageBadge stage={application.currentStage} /></DetailItem>
-          <DetailItem label="단계 체류 시간">{application.hoursInCurrentStage}시간</DetailItem>
-          <DetailItem label="운영 상태">
+          <DetailItem label="현 단계 경과 시간">{application.hoursInCurrentStage}시간</DetailItem>
+          <DetailItem label="진행 상태">
             <span className={isDelayed ? "font-semibold text-amber-800" : "font-semibold text-emerald-700"}>
-              {isDelayed ? "지연" : "정상"}
+              {isDelayed ? "진행 지연" : "정상 진행"}
             </span>
           </DetailItem>
-          <DetailItem label="처리 대기 업무">{application.pendingWorkItemCount}건</DetailItem>
-          <DetailItem label="면접관 배정">{application.interviewerAssigned ? "배정 완료" : "미배정"}</DetailItem>
+          <DetailItem label="미처리 HR 업무">{application.pendingWorkItemCount === 0 ? "없음" : `${application.pendingWorkItemCount}건`}</DetailItem>
+          <DetailItem label="면접관">{application.interviewerAssigned ? "배정 완료" : "배정 필요"}</DetailItem>
         </dl>
 
         <section className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-5" aria-labelledby="operation-status-title">
-          <h3 className="font-semibold text-slate-950" id="operation-status-title">현재 운영 상태</h3>
+          <h3 className="font-semibold text-slate-950" id="operation-status-title">현재 확인할 내용</h3>
           {operationMessages.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-700">
               {operationMessages.map((message) => <li key={message}>• {message}</li>)}
             </ul>
           ) : (
-            <p className="mt-3 text-sm leading-6 text-slate-700">현재 확인된 운영 이슈가 없습니다.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-700">현재 확인이 필요한 내용이 없습니다.</p>
           )}
         </section>
       </section>

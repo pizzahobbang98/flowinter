@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 
 @Component
 @Profile("demo")
@@ -61,6 +63,14 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         Instant now = clock.instant();
         Job backendEngineer = findOrCreateJob("Backend Engineer", "Platform", "DEMO-BE-001");
         Job aiEngineer = findOrCreateJob("AI Engineer", "AI Platform", "DEMO-AI-001");
+        Job frontendEngineer = findOrCreateJob("Frontend Engineer", "Platform", "DEMO-FE-001");
+        Job machineLearningEngineer = findOrCreateJob("Machine Learning Engineer", "AI Platform", "DEMO-ML-001");
+        Job dataEngineer = findOrCreateJob("Data Engineer", "Data Platform", "DEMO-DE-001");
+        Job mlopsEngineer = findOrCreateJob("MLOps Engineer", "AI Platform", "DEMO-MLOPS-001");
+        Job devopsEngineer = findOrCreateJob("DevOps Engineer", "Platform", "DEMO-DEVOPS-001");
+        Job qaEngineer = findOrCreateJob("QA Engineer", "Quality Engineering", "DEMO-QA-001");
+        Job productManager = findOrCreateJob("Product Manager", "Product", "DEMO-PM-001");
+        Job uxuiDesigner = findOrCreateJob("UX/UI Designer", "Design", "DEMO-UX-001");
 
         Application riskApplication = findOrCreateApplication(
                 findOrCreateCandidate("김지원", "demo.kim.jiwon@flowinter.test"),
@@ -113,6 +123,71 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                 now.minus(Duration.ofHours(48)),
                 now.minus(Duration.ofHours(42))
         );
+
+        Map<String, Job> jobsByCode = Map.of(
+                backendEngineer.getJobCode(), backendEngineer,
+                aiEngineer.getJobCode(), aiEngineer,
+                frontendEngineer.getJobCode(), frontendEngineer,
+                machineLearningEngineer.getJobCode(), machineLearningEngineer,
+                dataEngineer.getJobCode(), dataEngineer,
+                mlopsEngineer.getJobCode(), mlopsEngineer,
+                devopsEngineer.getJobCode(), devopsEngineer,
+                qaEngineer.getJobCode(), qaEngineer,
+                productManager.getJobCode(), productManager,
+                uxuiDesigner.getJobCode(), uxuiDesigner
+        );
+
+        additionalApplicationSpecifications().forEach(specification -> {
+            Application application = findOrCreateApplication(
+                    findOrCreateCandidate(specification.candidateName(), specification.candidateEmail()),
+                    jobsByCode.get(specification.jobCode()),
+                    specification.currentStage(),
+                    specification.hoursInCurrentStage(),
+                    now
+            );
+            specification.pendingWorkItemTypes().forEach(type -> ensurePendingWorkItem(application, type));
+            if (specification.interviewerReference() != null) {
+                ensureInterviewerAssignment(application, specification.interviewerReference());
+            }
+        });
+    }
+
+    private List<DemoApplicationSpecification> additionalApplicationSpecifications() {
+        return List.of(
+                new DemoApplicationSpecification("정민준", "demo.minjun@flowinter.test", "DEMO-FE-001", ApplicationStage.DOCUMENT_REVIEW, 2, List.of(), null),
+                new DemoApplicationSpecification("한서윤", "demo.seoyun@flowinter.test", "DEMO-ML-001", ApplicationStage.DOCUMENT_REVIEW, 49, List.of(), null),
+                new DemoApplicationSpecification("오지훈", "demo.jihoon@flowinter.test", "DEMO-DE-001", ApplicationStage.DOCUMENT_REVIEW, 12, List.of("portfolio review"), null),
+                new DemoApplicationSpecification("송하은", "demo.haeun@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.DOCUMENT_REVIEW, 58, List.of("resume review", "technical profile check"), null),
+                new DemoApplicationSpecification("임도윤", "demo.doyoon@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.DOCUMENT_REVIEW, 5, List.of(), null),
+                new DemoApplicationSpecification("조수빈", "demo.subin@flowinter.test", "DEMO-QA-001", ApplicationStage.DOCUMENT_REVIEW, 24, List.of("resume review"), null),
+                new DemoApplicationSpecification("신현우", "demo.hyunwoo@flowinter.test", "DEMO-PM-001", ApplicationStage.DOCUMENT_REVIEW, 81, List.of(), null),
+                new DemoApplicationSpecification("강예린", "demo.yerin@flowinter.test", "DEMO-UX-001", ApplicationStage.DOCUMENT_REVIEW, 18, List.of(), null),
+
+                new DemoApplicationSpecification("문태윤", "demo.taeyoon@flowinter.test", "DEMO-BE-001", ApplicationStage.INTERVIEW, 8, List.of(), "demo-interviewer-003"),
+                new DemoApplicationSpecification("배지민", "demo.jimin@flowinter.test", "DEMO-FE-001", ApplicationStage.INTERVIEW, 31, List.of(), "demo-interviewer-004"),
+                new DemoApplicationSpecification("윤서준", "demo.seojun@flowinter.test", "DEMO-AI-001", ApplicationStage.INTERVIEW, 52, List.of(), "demo-interviewer-005"),
+                new DemoApplicationSpecification("장하린", "demo.harin@flowinter.test", "DEMO-ML-001", ApplicationStage.INTERVIEW, 18, List.of("interview feedback request"), "demo-interviewer-006"),
+                new DemoApplicationSpecification("홍민재", "demo.minjae@flowinter.test", "DEMO-DE-001", ApplicationStage.INTERVIEW, 40, List.of("interview feedback request", "skills matrix review"), "demo-interviewer-007"),
+                new DemoApplicationSpecification("유나연", "demo.nayeon@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.INTERVIEW, 12, List.of(), null),
+                new DemoApplicationSpecification("안준호", "demo.junho@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.INTERVIEW, 64, List.of("interviewer assignment"), null),
+                new DemoApplicationSpecification("권채원", "demo.chaewon@flowinter.test", "DEMO-QA-001", ApplicationStage.INTERVIEW, 24, List.of(), "demo-interviewer-008"),
+                new DemoApplicationSpecification("황시우", "demo.siu@flowinter.test", "DEMO-PM-001", ApplicationStage.INTERVIEW, 5, List.of("interview guide preparation", "schedule confirmation", "interview feedback request"), "demo-interviewer-009"),
+                new DemoApplicationSpecification("고은지", "demo.eunji@flowinter.test", "DEMO-UX-001", ApplicationStage.INTERVIEW, 40, List.of(), "demo-interviewer-010"),
+                new DemoApplicationSpecification("전우진", "demo.woojin@flowinter.test", "DEMO-BE-001", ApplicationStage.INTERVIEW, 8, List.of("schedule confirmation"), null),
+                new DemoApplicationSpecification("서민서", "demo.minseo@flowinter.test", "DEMO-FE-001", ApplicationStage.INTERVIEW, 96, List.of("interviewer assignment", "schedule confirmation"), null),
+
+                new DemoApplicationSpecification("노지호", "demo.jiho@flowinter.test", "DEMO-AI-001", ApplicationStage.DECISION, 2, List.of(), null),
+                new DemoApplicationSpecification("백서현", "demo.seohyun@flowinter.test", "DEMO-ML-001", ApplicationStage.DECISION, 31, List.of("decision approval"), null),
+                new DemoApplicationSpecification("남도현", "demo.dohyun@flowinter.test", "DEMO-DE-001", ApplicationStage.DECISION, 52, List.of(), null),
+                new DemoApplicationSpecification("심유진", "demo.yujin@flowinter.test", "DEMO-MLOPS-001", ApplicationStage.DECISION, 18, List.of("reference check", "decision approval"), null),
+                new DemoApplicationSpecification("류민석", "demo.minseok@flowinter.test", "DEMO-DEVOPS-001", ApplicationStage.DECISION, 40, List.of(), null),
+                new DemoApplicationSpecification("차예원", "demo.yewon@flowinter.test", "DEMO-QA-001", ApplicationStage.DECISION, 58, List.of("decision approval"), null),
+                new DemoApplicationSpecification("주현준", "demo.hyunjoon@flowinter.test", "DEMO-PM-001", ApplicationStage.DECISION, 24, List.of("reference check", "decision approval", "offer review"), null),
+
+                new DemoApplicationSpecification("양소희", "demo.sohee@flowinter.test", "DEMO-UX-001", ApplicationStage.REJECTED, 12, List.of(), null),
+                new DemoApplicationSpecification("성재민", "demo.jaemin@flowinter.test", "DEMO-BE-001", ApplicationStage.HIRED, 24, List.of(), null),
+                new DemoApplicationSpecification("진가은", "demo.gaeun@flowinter.test", "DEMO-FE-001", ApplicationStage.REJECTED, 36, List.of(), null)
+        );
     }
 
     private Candidate findOrCreateCandidate(String name, String email) {
@@ -133,6 +208,66 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             Instant decisionEnteredAt,
             Instant rejectedEnteredAt
     ) {
+        return findOrCreateApplication(
+                candidate,
+                job,
+                documentReviewEnteredAt,
+                interviewEnteredAt,
+                decisionEnteredAt,
+                rejectedEnteredAt,
+                rejectedEnteredAt == null ? null : ApplicationStage.REJECTED
+        );
+    }
+
+    private Application findOrCreateApplication(
+            Candidate candidate,
+            Job job,
+            ApplicationStage currentStage,
+            long hoursInCurrentStage,
+            Instant now
+    ) {
+        Instant currentStageEnteredAt = now.minus(Duration.ofHours(hoursInCurrentStage));
+        Instant documentReviewEnteredAt = currentStageEnteredAt;
+        Instant interviewEnteredAt = null;
+        Instant decisionEnteredAt = null;
+        Instant terminalEnteredAt = null;
+
+        if (currentStage != ApplicationStage.DOCUMENT_REVIEW) {
+            documentReviewEnteredAt = currentStageEnteredAt.minus(Duration.ofHours(24));
+            interviewEnteredAt = currentStageEnteredAt;
+        }
+        if (currentStage == ApplicationStage.DECISION || currentStage.isTerminal()) {
+            documentReviewEnteredAt = currentStageEnteredAt.minus(Duration.ofHours(48));
+            interviewEnteredAt = currentStageEnteredAt.minus(Duration.ofHours(24));
+            decisionEnteredAt = currentStageEnteredAt;
+        }
+        if (currentStage.isTerminal()) {
+            documentReviewEnteredAt = currentStageEnteredAt.minus(Duration.ofHours(72));
+            interviewEnteredAt = currentStageEnteredAt.minus(Duration.ofHours(48));
+            decisionEnteredAt = currentStageEnteredAt.minus(Duration.ofHours(24));
+            terminalEnteredAt = currentStageEnteredAt;
+        }
+
+        return findOrCreateApplication(
+                candidate,
+                job,
+                documentReviewEnteredAt,
+                interviewEnteredAt,
+                decisionEnteredAt,
+                terminalEnteredAt,
+                currentStage.isTerminal() ? currentStage : null
+        );
+    }
+
+    private Application findOrCreateApplication(
+            Candidate candidate,
+            Job job,
+            Instant documentReviewEnteredAt,
+            Instant interviewEnteredAt,
+            Instant decisionEnteredAt,
+            Instant terminalEnteredAt,
+            ApplicationStage terminalStage
+    ) {
         return applicationRepository.findByCandidateIdAndJobId(candidate.getId(), job.getId())
                 .orElseGet(() -> createApplication(
                         candidate,
@@ -140,7 +275,8 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                         documentReviewEnteredAt,
                         interviewEnteredAt,
                         decisionEnteredAt,
-                        rejectedEnteredAt
+                        terminalEnteredAt,
+                        terminalStage
                 ));
     }
 
@@ -150,7 +286,8 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             Instant documentReviewEnteredAt,
             Instant interviewEnteredAt,
             Instant decisionEnteredAt,
-            Instant rejectedEnteredAt
+            Instant terminalEnteredAt,
+            ApplicationStage terminalStage
     ) {
         Application application = applicationRepository.save(new Application(
                 candidate,
@@ -174,8 +311,8 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         }
 
         currentHistory = transition(application, currentHistory, ApplicationStage.DECISION, decisionEnteredAt);
-        if (rejectedEnteredAt != null) {
-            transition(application, currentHistory, ApplicationStage.REJECTED, rejectedEnteredAt);
+        if (terminalEnteredAt != null) {
+            transition(application, currentHistory, terminalStage, terminalEnteredAt);
         }
 
         return application;
@@ -208,5 +345,16 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                     new InterviewerAssignment(application, interviewerReference)
             );
         }
+    }
+
+    private record DemoApplicationSpecification(
+            String candidateName,
+            String candidateEmail,
+            String jobCode,
+            ApplicationStage currentStage,
+            long hoursInCurrentStage,
+            List<String> pendingWorkItemTypes,
+            String interviewerReference
+    ) {
     }
 }

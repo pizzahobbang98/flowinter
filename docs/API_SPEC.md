@@ -129,12 +129,12 @@ Interview API는 Application에 속한 실제 사람 면접의 운영 정보를 
 {
   "riskLevel": "HIGH",
   "issueType": "MULTIPLE_ISSUES",
-  "reason": "The application has multiple operational risks.",
-  "recommendedAction": "Assign an interviewer."
+  "reason": "면접 단계에서 72시간 동안 머물러 있으며, 처리 대기 업무 3건과 면접관 미배정 상태가 함께 확인됩니다.",
+  "recommendedAction": "면접관 배정 상태와 처리 대기 업무 3건의 진행 여부를 확인한 뒤, 면접 일정 진행 가능 여부를 점검하세요."
 }
 ```
 
-`riskLevel`과 `issueType`은 필수 응답값이다. `reason`과 `recommendedAction`은 선택 응답값이며, 누락되거나 `null`이어도 성공 응답으로 처리한다.
+`riskLevel`과 `issueType`은 필수 응답값이다. `reason`과 `recommendedAction`은 선택 응답값이며, 누락되거나 `null`이어도 성공 응답으로 처리한다. 자연어 필드는 제공된 운영 Context만 근거로 한국어로 작성하며, 지원자 평가나 채용 의사결정을 포함하지 않는다.
 
 | HTTP 상태 | 의미 |
 | --- | --- |

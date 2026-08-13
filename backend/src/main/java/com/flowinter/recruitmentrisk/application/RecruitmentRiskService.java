@@ -67,7 +67,14 @@ public class RecruitmentRiskService {
                 interviewerAssigned: %s
 
                 After the tool returns, respond with JSON only, without a Markdown code fence. Use the tool result fields: riskLevel, issueType, reason, and recommendedAction.
-                Keep riskLevel and issueType as the tool result values. Write reason and recommendedAction in Korean.
+                Keep riskLevel and issueType as the tool result values exactly as returned by the tool.
+
+                Write reason and recommendedAction in natural Korean for an HR operator.
+                For reason, write 1 to 3 short sentences that explain how the supplied stage, hoursInCurrentStage, pendingWorkItemCount, and interviewerAssigned values combine into the current operational situation. Include the supplied numeric values when they are relevant.
+                For recommendedAction, write 1 to 2 short sentences describing checks or follow-up actions HR can consider based only on those supplied operational values. Do not state an absolute priority unless the supplied values establish it.
+                Do not expose internal labels such as STAGE_DELAY, PENDING_WORK, INTERVIEWER_NOT_ASSIGNED, MULTIPLE_ISSUES, or HIGH in reason or recommendedAction.
+                Do not infer or claim facts that are not in the supplied values, including candidate ability, candidate intent, hiring probability, interview results, cancelled schedules, HR actions already taken, or any hiring decision.
+                Do not recommend hiring, rejecting, cancelling an interview, or stopping recruitment. This is operational support for human HR review only.
                 """.formatted(
                 request.applicationStage(),
                 request.hoursInCurrentStage(),
