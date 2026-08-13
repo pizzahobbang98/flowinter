@@ -73,6 +73,12 @@ class RecruitmentWorkPriorityServiceTest {
                         "interviewerAssignmentStatus: NOT_APPLICABLE",
                         "You are not evaluating candidates.",
                         "Use only facts in the candidate context.",
+                        "number and combination of operational signals",
+                        "multiple simultaneous operational signals should be considered before one with only a single operational signal",
+                        "Do not sort only by hours in the current stage",
+                        "Do not use a fixed scoring system, formula, priority score, or risk score.",
+                        "not a ranking of candidates or their value, ability, or hiring likelihood.",
+                        "explain why the application should be checked sooner using its actual operational signals",
                         "Write reason and recommendedAction in natural Korean",
                         "must not be mentioned in reason or recommendedAction",
                         "Do not instruct HR to complete an interview, move an application to another stage, or make a final decision."
