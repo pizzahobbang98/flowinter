@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type SummaryKind = "active" | "delayed" | "pendingWork" | "unassignedInterview";
+export type SummaryKind = "active" | "delayed" | "pendingWork" | "interviewerConfirmation";
 
 export type SummaryMetric = {
   id: SummaryKind;
@@ -13,8 +13,8 @@ export type SummaryMetric = {
 
 const toneStyles: Record<SummaryMetric["tone"], string> = {
   neutral: "border-slate-200 bg-white text-slate-900",
-  warning: "border-amber-200 bg-amber-50 text-amber-950",
-  attention: "border-rose-200 bg-rose-50 text-rose-950",
+  warning: "border-amber-200 bg-amber-50/70 text-amber-950",
+  attention: "border-rose-200 bg-rose-50/70 text-rose-950",
 };
 
 export function SummaryCards({

@@ -19,6 +19,7 @@ import com.flowinter.job.domain.JobRepository;
 import com.flowinter.job.domain.JobStatus;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ import java.util.Map;
 
 @Component
 @Profile("demo")
+@EnableConfigurationProperties(DemoCalendarProperties.class)
 public class DemoFixtureInitializer implements ApplicationRunner {
 
     private static final Map<String, String> APPLICATION_CODES_BY_CANDIDATE_EMAIL = Map.ofEntries(
@@ -78,6 +80,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
     private final HRWorkItemRepository hrWorkItemRepository;
     private final InterviewerAssignmentRepository interviewerAssignmentRepository;
     private final InterviewerProfileRepository interviewerProfileRepository;
+    private final DemoCalendarProperties demoCalendarProperties;
     private final Clock clock;
 
     public DemoFixtureInitializer(
@@ -88,6 +91,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             HRWorkItemRepository hrWorkItemRepository,
             InterviewerAssignmentRepository interviewerAssignmentRepository,
             InterviewerProfileRepository interviewerProfileRepository,
+            DemoCalendarProperties demoCalendarProperties,
             Clock clock
     ) {
         this.candidateRepository = candidateRepository;
@@ -97,6 +101,7 @@ public class DemoFixtureInitializer implements ApplicationRunner {
         this.hrWorkItemRepository = hrWorkItemRepository;
         this.interviewerAssignmentRepository = interviewerAssignmentRepository;
         this.interviewerProfileRepository = interviewerProfileRepository;
+        this.demoCalendarProperties = demoCalendarProperties;
         this.clock = clock;
     }
 
@@ -261,14 +266,30 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                 new DemoInterviewerProfile("신예은", "demo.product.manager@flowinter.test", "Product", "Product Manager", true),
                 new DemoInterviewerProfile("최하린", "demo.design.lead@flowinter.test", "Design", "Design Lead", true),
                 new DemoInterviewerProfile("문서윤", "demo.uxui.designer@flowinter.test", "Design", "UX/UI Designer", true)
-        ).forEach(profile -> interviewerProfileRepository.findByEmail(profile.email())
-                .orElseGet(() -> interviewerProfileRepository.save(new InterviewerProfile(
-                        profile.name(),
-                        profile.email(),
-                        profile.departmentName(),
-                        profile.roleTitle(),
-                        profile.interviewerEligible()
-                ))));
+        ).forEach(profile -> {
+            InterviewerProfile interviewerProfile = interviewerProfileRepository.findByEmail(profile.email())
+                    .orElseGet(() -> interviewerProfileRepository.save(new InterviewerProfile(
+                            profile.name(),
+                            profile.email(),
+                            profile.departmentName(),
+                            profile.roleTitle(),
+                            profile.interviewerEligible()
+                    )));
+            configureGoogleCalendar(interviewerProfile);
+        });
+    }
+
+    private void configureGoogleCalendar(InterviewerProfile interviewerProfile) {
+        String googleCalendarId = switch (interviewerProfile.getEmail()) {
+            case "demo.backend.lead@flowinter.test" -> demoCalendarProperties.backendLeadId();
+            case "demo.backend.senior@flowinter.test" -> demoCalendarProperties.backendSeniorId();
+            case "demo.ai.lead@flowinter.test" -> demoCalendarProperties.aiLeadId();
+            case "demo.ml.engineer@flowinter.test" -> demoCalendarProperties.mlEngineerId();
+            default -> null;
+        };
+        if (googleCalendarId != null && !googleCalendarId.isBlank()) {
+            interviewerProfile.configureGoogleCalendar(googleCalendarId);
+        }
     }
 
     private Application findOrCreateApplication(
@@ -339,7 +360,27 @@ public class DemoFixtureInitializer implements ApplicationRunner {
             Instant terminalEnteredAt,
             ApplicationStage terminalStage
     ) {
+        ApplicationStage currentStage = terminalEnteredAt != null
+                ? terminalStage
+                : decisionEnteredAt != null
+                        ? ApplicationStage.DECISION
+                        : interviewEnteredAt != null
+                                ? ApplicationStage.INTERVIEW
+                                : ApplicationStage.DOCUMENT_REVIEW;
+        Instant currentStageEnteredAt = terminalEnteredAt != null
+                ? terminalEnteredAt
+                : decisionEnteredAt != null
+                        ? decisionEnteredAt
+                        : interviewEnteredAt != null
+                                ? interviewEnteredAt
+                                : documentReviewEnteredAt;
+
         return applicationRepository.findByCandidateIdAndJobId(candidate.getId(), job.getId())
+                .map(application -> refreshActiveDemoApplication(
+                        application,
+                        currentStage,
+                        currentStageEnteredAt
+                ))
                 .orElseGet(() -> createApplication(
                         candidate,
                         job,
@@ -349,6 +390,18 @@ public class DemoFixtureInitializer implements ApplicationRunner {
                         terminalEnteredAt,
                         terminalStage
                 ));
+    }
+
+    private Application refreshActiveDemoApplication(
+            Application application,
+            ApplicationStage currentStage,
+            Instant currentStageEnteredAt
+    ) {
+        if (!currentStage.isTerminal()) {
+            application.changeStage(currentStage, currentStageEnteredAt);
+        }
+
+        return application;
     }
 
     private Application createApplication(

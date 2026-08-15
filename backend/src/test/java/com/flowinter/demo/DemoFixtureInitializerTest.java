@@ -26,6 +26,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
@@ -122,6 +123,16 @@ class DemoFixtureInitializerTest {
                 .anyMatch(count -> count >= 2);
         assertThat(hrWorkItemRepository.count()).isEqualTo(26);
         assertThat(interviewerProfileRepository.count()).isEqualTo(13);
+        assertThat(interviewerProfileRepository.findByEmail("demo.backend.lead@flowinter.test")
+                .orElseThrow().getGoogleCalendarId()).isNull();
+        assertThat(interviewerProfileRepository.findByEmail("demo.backend.senior@flowinter.test")
+                .orElseThrow().getGoogleCalendarId()).isNull();
+        assertThat(interviewerProfileRepository.findByEmail("demo.ai.lead@flowinter.test")
+                .orElseThrow().getGoogleCalendarId()).isNull();
+        assertThat(interviewerProfileRepository.findByEmail("demo.ml.engineer@flowinter.test")
+                .orElseThrow().getGoogleCalendarId()).isNull();
+        assertThat(interviewerProfileRepository.findByEmail("demo.backend.engineer@flowinter.test")
+                .orElseThrow().getGoogleCalendarId()).isNull();
         Application normalInterview = applicationRepository.findByCandidateIdAndJobId(
                 candidateRepository.findByEmail("demo.park.minsu@flowinter.test").orElseThrow().getId(),
                 jobRepository.findByJobCode("DEMO-BE-001").orElseThrow().getId()
@@ -188,6 +199,26 @@ class DemoFixtureInitializerTest {
                 jobRepository.findByJobCode("DEMO-BE-001").orElseThrow().getId()
         )).hasValueSatisfying(application -> assertThat(application.getApplicationCode())
                 .isEqualTo("APP-2026-000001"));
+    }
+
+    @Test
+    void refreshesExistingActiveDemoApplicationStageElapsedTimes() throws Exception {
+        demoFixtureInitializer.run(new DefaultApplicationArguments());
+
+        Application normalInterview = applicationRepository.findByCandidateIdAndJobId(
+                candidateRepository.findByEmail("demo.park.minsu@flowinter.test").orElseThrow().getId(),
+                jobRepository.findByJobCode("DEMO-BE-001").orElseThrow().getId()
+        ).orElseThrow();
+        normalInterview.changeStage(ApplicationStage.INTERVIEW, FIXED_NOW.minus(Duration.ofHours(240)));
+        applicationRepository.saveAndFlush(normalInterview);
+
+        demoFixtureInitializer.run(new DefaultApplicationArguments());
+
+        assertThat(normalInterview.getApplicationCode()).isEqualTo("APP-2026-000002");
+        assertThat(applicationService.calculateHoursInCurrentStage(normalInterview.getId())).isEqualTo(18);
+        assertThat(applicationOperationQueryService.findActiveApplications())
+                .filteredOn(summary -> summary.hoursInCurrentStage() >= 48)
+                .hasSize(9);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

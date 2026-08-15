@@ -10,3 +10,10 @@ def register(ctx):
         schema=schemas.ANALYZE_RECRUITMENT_RISK,
         handler=tools.analyze_recruitment_risk,
     )
+
+    ctx.register_tool(
+        name="get_calendar_availability",
+        toolset="flowinter-agentria",
+        schema=schemas.GET_CALENDAR_AVAILABILITY,
+        handler=tools.get_calendar_availability,
+    )

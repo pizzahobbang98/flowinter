@@ -1,4 +1,5 @@
 import { StageBadge } from "@/components/dashboard/stage-badge";
+import { formatElapsedStageTime } from "@/lib/elapsed-stage-time";
 import {
   getInterviewerAssignmentLabel,
   isInterviewerAssignmentRequired,
@@ -38,8 +39,8 @@ export function ApplicationQueue({
               <th className="px-6 py-3 font-semibold">지원자</th>
               <th className="px-6 py-3 font-semibold">지원 직무</th>
               <th className="px-6 py-3 font-semibold">현재 단계</th>
-              <th className="px-6 py-3 font-semibold">현 단계 경과 시간</th>
-              <th className="px-6 py-3 font-semibold">미처리 HR 업무</th>
+              <th className="px-6 py-3 font-semibold">현재 단계 경과</th>
+              <th className="px-6 py-3 font-semibold">미처리 업무</th>
               <th className="px-6 py-3 font-semibold">면접관</th>
             </tr>
           </thead>
@@ -98,7 +99,7 @@ function ApplicationQueueRow({
       <td className="px-6 py-4"><StageBadge stage={application.currentStage} /></td>
       <td className="px-6 py-4">
         <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-          {application.hoursInCurrentStage}시간
+          {formatElapsedStageTime(application.hoursInCurrentStage)}
           {isDelayed && (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">진행 지연</span>
           )}

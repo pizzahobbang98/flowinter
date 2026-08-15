@@ -28,7 +28,7 @@ export function DashboardInteractions({
           return application.hoursInCurrentStage >= 48;
         case "pendingWork":
           return application.pendingWorkItemCount > 0;
-        case "unassignedInterview":
+        case "interviewerConfirmation":
           return isInterviewerAssignmentRequired(
             application.currentStage,
             application.interviewerAssigned,
@@ -56,6 +56,7 @@ export function DashboardInteractions({
       {selectedSummaryKind !== null && (
         <SummaryDetailDialog
           applications={filteredApplications(selectedSummaryKind)}
+          key={selectedSummaryKind}
           onClose={() => setSelectedSummaryKind(null)}
           onSelectApplication={openApplicationDetail}
           summaryKind={selectedSummaryKind}

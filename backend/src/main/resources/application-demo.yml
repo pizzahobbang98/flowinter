@@ -8,3 +8,10 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+flowinter:
+  calendar:
+    backend-lead-id: ${FLOWINTER_CALENDAR_BACKEND_LEAD_ID:}
+    backend-senior-id: ${FLOWINTER_CALENDAR_BACKEND_SENIOR_ID:}
+    ai-lead-id: ${FLOWINTER_CALENDAR_AI_LEAD_ID:}
+    ml-engineer-id: ${FLOWINTER_CALENDAR_ML_ENGINEER_ID:}

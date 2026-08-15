@@ -3,6 +3,11 @@
 import { analyzeRecruitmentWorkPriorities } from "@/lib/recruitment-work-priorities";
 import { StageBadge } from "@/components/dashboard/stage-badge";
 import { WorkPriorityDetailDialog } from "@/components/dashboard/work-priority-detail-dialog";
+import { formatElapsedStageTime } from "@/lib/elapsed-stage-time";
+import {
+  getRecruitmentWorkPriorityReason,
+  getRecruitmentWorkPriorityRecommendedAction,
+} from "@/lib/recruitment-work-priority-presentation";
 import {
   getInterviewerAssignmentLabel,
   isInterviewerAssignmentRequired,
@@ -37,12 +42,12 @@ export function WorkPriorityAnalysisAction() {
   }
 
   return (
-    <section className="rounded-2xl border border-indigo-100 bg-indigo-50/50 px-5 py-5 shadow-sm">
+    <section className="rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm">
       <div className="sm:flex sm:items-center sm:justify-between sm:gap-6">
         <div>
           <h2 className="text-base font-semibold text-slate-950">오늘 업무 우선순위 분석</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">
-            진행 지연, 미처리 HR 업무, 면접관 배정 상태를 종합해 오늘 먼저 확인하면 좋은 업무를 정리합니다.
+            진행 지연, 미처리 업무, 면접관 확정 상태를 종합해 오늘 먼저 확인하면 좋은 업무를 정리합니다.
           </p>
         </div>
         <div className="mt-4 shrink-0 sm:mt-0">
@@ -94,7 +99,7 @@ function WorkPriorityAnalysisResult({
   onSelectPriority: (priority: RecruitmentWorkPriority) => void;
 }) {
   return (
-    <section className="mt-6 border-t border-indigo-100 pt-5" aria-labelledby="work-priority-result-title">
+    <section className="mt-6 border-t border-slate-200 pt-5" aria-labelledby="work-priority-result-title">
       <h3 className="text-lg font-semibold text-slate-950" id="work-priority-result-title">오늘 먼저 확인할 업무</h3>
       <p className="mt-1 text-sm text-slate-600">현재 채용 진행 상황을 바탕으로 우선 확인하면 좋은 업무입니다.</p>
       <ol className="mt-5 space-y-4">
@@ -107,7 +112,7 @@ function WorkPriorityAnalysisResult({
           />
         ))}
       </ol>
-      <p className="mt-5 border-t border-indigo-100 pt-4 text-xs leading-5 text-slate-600">
+      <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600">
         AI가 채용 진행 상황을 바탕으로 제안한 업무 확인 순서입니다. 지원자 평가나 채용 순위를 의미하지 않으며, 최종 판단은 HR 담당자가 수행합니다.
       </p>
     </section>
@@ -150,13 +155,13 @@ function WorkPriorityItem({
           <p className="mt-1 text-sm text-slate-600">{priority.jobTitle}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
             <StageBadge stage={priority.currentStage} />
-            <span>{priority.hoursInCurrentStage}시간</span>
+            <span>{formatElapsedStageTime(priority.hoursInCurrentStage)}</span>
             {isDelayed && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">진행 지연</span>
             )}
             {priority.pendingWorkItemCount > 0 && (
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                미처리 HR 업무 {priority.pendingWorkItemCount}건
+                미처리 업무 {priority.pendingWorkItemCount}건
               </span>
             )}
             {interviewerAssignmentLabel !== "해당 없음" && (
@@ -170,12 +175,12 @@ function WorkPriorityItem({
           </div>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <div className="rounded-lg bg-slate-50 p-4">
-              <h5 className="text-xs font-semibold tracking-wide text-slate-600">먼저 확인하면 좋은 이유</h5>
-              <p className="mt-2 text-sm leading-6 text-slate-700">{priority.reason}</p>
+              <h5 className="text-xs font-semibold tracking-wide text-slate-600">확인이 필요한 이유</h5>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{getRecruitmentWorkPriorityReason(priority)}</p>
             </div>
-            <div className="rounded-lg bg-indigo-50/70 p-4">
-              <h5 className="text-xs font-semibold tracking-wide text-indigo-700">권장 확인 사항</h5>
-              <p className="mt-2 text-sm leading-6 text-slate-700">{priority.recommendedAction}</p>
+            <div className="rounded-lg bg-slate-50 p-4">
+              <h5 className="text-xs font-semibold tracking-wide text-slate-700">권장 조치</h5>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{getRecruitmentWorkPriorityRecommendedAction(priority)}</p>
             </div>
           </div>
         </div>

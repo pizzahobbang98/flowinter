@@ -1,6 +1,11 @@
 "use client";
 
-import { getApplicationStageLabel, StageBadge } from "@/components/dashboard/stage-badge";
+import { StageBadge } from "@/components/dashboard/stage-badge";
+import { formatElapsedStageTime } from "@/lib/elapsed-stage-time";
+import {
+  getRecruitmentWorkPriorityReason,
+  getRecruitmentWorkPriorityRecommendedAction,
+} from "@/lib/recruitment-work-priority-presentation";
 import {
   getInterviewerAssignmentLabel,
   isInterviewerAssignmentRequired,
@@ -16,7 +21,7 @@ type WorkItemsState = "loading" | "success" | "error";
 type InterviewerCandidatesState = "loading" | "success" | "error";
 
 const workItemLabels: Record<string, string> = {
-  "interviewer assignment": "면접관 배정",
+  "interviewer assignment": "면접관 확정",
   "schedule confirmation": "면접 일정 확인",
   "feedback follow-up": "면접 피드백 확인",
   "resume review": "이력서 검토",
@@ -122,11 +127,11 @@ export function WorkPriorityDetailDialog({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-slate-950/40 p-0 sm:items-center sm:justify-center sm:p-6" onClick={onClose} role="presentation">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 sm:p-6" onClick={onClose} role="presentation">
       <section
         aria-labelledby="work-priority-detail-title"
         aria-modal="true"
-        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl sm:max-w-2xl sm:rounded-2xl"
+        className="max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:max-h-[90vh]"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
       >
@@ -148,7 +153,7 @@ export function WorkPriorityDetailDialog({
 
         <dl className="mt-7 grid gap-4 sm:grid-cols-2">
           <DetailItem label="현재 단계"><StageBadge stage={priority.currentStage} /></DetailItem>
-          <DetailItem label="현 단계 경과 시간">{priority.hoursInCurrentStage}시간</DetailItem>
+          <DetailItem label="단계 경과">{formatElapsedStageTime(priority.hoursInCurrentStage)}</DetailItem>
           <DetailItem label="진행 상태">
             <span className={isDelayed ? "font-semibold text-amber-800" : "font-semibold text-emerald-700"}>
               {isDelayed ? "진행 지연" : "정상 진행"}
@@ -158,8 +163,8 @@ export function WorkPriorityDetailDialog({
         </dl>
 
         {shouldShowInterviewerCandidates && (
-          <section className="mt-7 rounded-xl border border-indigo-100 bg-indigo-50/50 p-5" aria-labelledby="interviewer-candidates-title">
-            <h3 className="font-semibold text-slate-950" id="interviewer-candidates-title">면접관 배정</h3>
+          <section className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-5" aria-labelledby="interviewer-candidates-title">
+            <h3 className="font-semibold text-slate-950" id="interviewer-candidates-title">면접관 확정</h3>
             {interviewerCandidatesState === "loading" && (
               <p className="mt-3 text-sm leading-6 text-slate-700">면접 가능한 인원을 불러오는 중...</p>
             )}
@@ -203,28 +208,28 @@ export function WorkPriorityDetailDialog({
 
         <section className="mt-7 grid gap-4 md:grid-cols-2" aria-label="우선 확인 근거">
           <div className="rounded-xl bg-slate-50 p-5">
-            <h3 className="text-sm font-semibold text-slate-950">먼저 확인하면 좋은 이유</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-700">{priority.reason}</p>
+            <h3 className="text-sm font-semibold text-slate-950">확인이 필요한 이유</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{getRecruitmentWorkPriorityReason(priority)}</p>
           </div>
-          <div className="rounded-xl bg-indigo-50/70 p-5">
-            <h3 className="text-sm font-semibold text-indigo-800">권장 확인 사항</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-700">{priority.recommendedAction}</p>
+          <div className="rounded-xl bg-slate-50 p-5">
+            <h3 className="text-sm font-semibold text-slate-800">권장 조치</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{getRecruitmentWorkPriorityRecommendedAction(priority)}</p>
           </div>
         </section>
 
         <section className="mt-7 rounded-xl border border-slate-200 p-5" aria-labelledby="pending-work-items-title">
           <div className="flex items-center justify-between gap-4">
-            <h3 className="font-semibold text-slate-950" id="pending-work-items-title">미처리 HR 업무</h3>
+            <h3 className="font-semibold text-slate-950" id="pending-work-items-title">미처리 업무</h3>
             <span className="text-sm font-semibold text-slate-700">{priority.pendingWorkItemCount}건</span>
           </div>
           {workItemsState === "loading" && (
-            <p className="mt-3 text-sm leading-6 text-slate-700">미처리 HR 업무를 불러오는 중입니다.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-700">미처리 업무를 불러오는 중입니다.</p>
           )}
           {workItemsState === "error" && (
-            <p className="mt-3 text-sm leading-6 text-rose-700">미처리 HR 업무를 불러오지 못했습니다. 다시 시도해주세요.</p>
+            <p className="mt-3 text-sm leading-6 text-rose-700">미처리 업무를 불러오지 못했습니다. 다시 시도해 주세요.</p>
           )}
           {workItemsState === "success" && workItems.length === 0 && (
-            <p className="mt-3 text-sm leading-6 text-slate-700">현재 미처리 HR 업무가 없습니다.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-700">현재 미처리 업무가 없습니다.</p>
           )}
           {workItemsState === "success" && workItems.length > 0 && (
             <ul className="mt-4 space-y-3">

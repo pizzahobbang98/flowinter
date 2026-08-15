@@ -18,15 +18,13 @@ export function Dashboard({ applications }: { applications: ApplicationOperation
       application.interviewerAssigned,
     ),
   ).length;
-
   return (
     <main className="min-h-screen bg-[#f5f7fb] px-5 py-8 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-col gap-2 border-b border-slate-200 pb-7 sm:flex-row sm:items-end sm:justify-between">
+        <header className="border-b border-slate-200 pb-7">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-indigo-600">Flowinter</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">채용 진행 현황</h1>
-            <p className="mt-2 text-sm text-slate-600">현재 진행 중인 채용과 확인이 필요한 업무를 한눈에 확인하세요.</p>
           </div>
         </header>
 
@@ -34,9 +32,9 @@ export function Dashboard({ applications }: { applications: ApplicationOperation
           applications={applications}
           metrics={[
             { id: "active", label: "진행 중 지원자", value: applications.length, detail: "현재 채용 절차가 진행 중인 지원자", icon: "◌", tone: "neutral" },
-            { id: "delayed", label: "진행 지연 지원자", value: delayedApplications, detail: "현재 단계에서 48시간 이상 경과", icon: "◷", tone: "warning" },
-            { id: "pendingWork", label: "미처리 HR 업무", value: pendingWorkItems, detail: "HR 담당자의 확인·처리가 필요한 업무", icon: null, tone: "neutral" },
-            { id: "unassignedInterview", label: "면접관 배정 필요", value: unassignedInterviews, detail: "면접 단계에서 아직 면접관이 배정되지 않음", icon: "!", tone: "attention" },
+            { id: "delayed", label: "진행 지연 지원자", value: delayedApplications, detail: "현재 단계가 2일 이상 진행 중인 지원자", icon: "◷", tone: "warning" },
+            { id: "pendingWork", label: "미처리 업무", value: pendingWorkItems, detail: "아직 처리하지 않은 업무", icon: null, tone: "neutral" },
+            { id: "interviewerConfirmation", label: "면접관 확정 필요", value: unassignedInterviews, detail: "면접관 확정 후 일정 조율이 필요한 지원자", icon: "!", tone: "attention" },
           ]}
         />
       </div>

@@ -7,3 +7,16 @@ spring:
 hermes:
   base-url: ${HERMES_BASE_URL:http://localhost:8642}
   api-key: ${HERMES_API_KEY:}
+
+flowinter:
+  calendar:
+    holiday-dates:
+      - "2026-08-15"
+      - "2026-08-17"
+      - "2026-09-24"
+      - "2026-09-25"
+      - "2026-09-26"
+      - "2026-10-03"
+      - "2026-10-05"
+      - "2026-10-09"
+      - "2026-12-25"

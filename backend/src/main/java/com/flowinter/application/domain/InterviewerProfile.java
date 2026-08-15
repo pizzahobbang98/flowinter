@@ -47,6 +47,9 @@ public class InterviewerProfile {
     @Column(name = "interviewer_eligible", nullable = false)
     private boolean interviewerEligible;
 
+    @Column(name = "google_calendar_id", unique = true)
+    private String googleCalendarId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,5 +107,13 @@ public class InterviewerProfile {
 
     public boolean isInterviewerEligible() {
         return interviewerEligible;
+    }
+
+    public String getGoogleCalendarId() {
+        return googleCalendarId;
+    }
+
+    public void configureGoogleCalendar(String googleCalendarId) {
+        this.googleCalendarId = googleCalendarId;
     }
 }
