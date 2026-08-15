@@ -23,3 +23,6 @@ build/
 *.iml
 .DS_Store
 Thumbs.db
+
+docs/DEMO_SCENARIO.md
+docs/PRESENTATION.md

@@ -7,8 +7,6 @@
 Candidate는 사람을, Job은 채용공고를, Application은 특정 지원 한 건을 나타낸다.
 
 ## 2. Mermaid ERD
-
-```mermaid
 erDiagram
     candidates ||--o{ applications : submits
     jobs ||--o{ applications : receives
@@ -51,7 +49,7 @@ erDiagram
         UUID application_id FK
         VARCHAR stage
         TIMESTAMPTZ entered_at
-        TIMESTAMPTZ exited_at NULL
+        TIMESTAMPTZ exited_at
     }
 
     hr_work_items {
@@ -70,7 +68,7 @@ erDiagram
         VARCHAR department_name
         VARCHAR role_title
         BOOLEAN interviewer_eligible
-        VARCHAR google_calendar_id UK NULL
+        VARCHAR google_calendar_id UK
     }
 
     interviewer_assignments {
@@ -80,7 +78,9 @@ erDiagram
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
-```
+
+- `stage_histories.exited_at`은 현재 단계가 진행 중이면 `NULL`입니다.
+- `interviewer_profiles.google_calendar_id`는 Calendar가 연결되지 않은 경우 `NULL`일 수 있습니다.
 
 ## 3. 주요 테이블
 

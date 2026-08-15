@@ -134,5 +134,3 @@ npm run dev
 - `API_SPEC.md` - Backend API
 - `DOMAIN.md` - 도메인 모델
 - `ERD.md` - 데이터 모델
-- `DEMO_SCENARIO.md` - 데모 실행 흐름
-- `PRESENTATION.md` - 발표 구성
