@@ -1,91 +1,108 @@
-﻿# Flowinter
+# Flowinter
 
-> HR 梨꾩슜 ?댁쁺??吏?곌낵 誘몄쿂由??낅Т瑜?諛쒓껄?섍퀬,
-> ?ㅼ젣 硫댁젒愿 ?쇱젙源뚯? ?곌껐???ㅼ쓬 ?낅Т瑜?吏?먰븯??AI Agent
+> HR 채용 운영의 지연과 미처리 업무를 발견하고,
+> 실제 면접관 일정까지 연결해 다음 업무를 지원하는 AI Agent
 
-Flowinter??吏?먯옄????웾?대굹 ?⑷꺽 媛?μ꽦???됯??섎뒗 AI媛 ?꾨떃?덈떎.
+Flowinter는 지원자의 역량이나 합격 가능성을 평가하는 AI가 아닙니다.
 
-梨꾩슜 怨쇱젙?먯꽌 諛쒖깮?섎뒗 吏꾪뻾 吏?? 誘몄쿂由??낅Т,
-硫댁젒愿 ?뺤젙 ?곹깭? 媛숈? ?댁쁺 由ъ뒪?щ? 遺꾩꽍?섍퀬,
-硫댁젒愿???뺤젙???댄썑?먮뒗 ?ㅼ젣 Google Calendar瑜?議고쉶?섏뿬
-怨듯넻 媛?ν븳 硫댁젒 ?쒓컙??怨꾩궛?⑸땲??
+채용 과정에서 발생하는 진행 지연, 미처리 업무,
+면접관 확정 상태와 같은 운영 리스크를 분석하고,
+면접관이 확정된 이후에는 실제 Google Calendar를 조회하여
+공통 가능한 면접 시간을 계산합니다.
 
-AI Agent??HR???먮떒??吏?먰븯硫?
-理쒖쥌 ?낅Т ?뺤씤怨?寃곗젙? HR ?대떦?먭? ?섑뻾?⑸땲??
+AI Agent는 HR의 판단을 지원하며,
+최종 업무 확인과 결정은 HR 담당자가 수행합니다.
 
 ## Core Features
 
-### 1. 梨꾩슜 ?댁쁺 由ъ뒪??遺꾩꽍
+### 1. 채용 운영 리스크 분석
 
-Recruitment Risk Ability???ㅼ쓬 ?댁쁺 ?뺣낫瑜?湲곕컲?쇰줈
-HR??癒쇱? ?뺤씤???낅Т瑜??먮떒?⑸땲??
+Recruitment Risk Ability는 다음 운영 정보를 기반으로
+HR이 먼저 확인할 업무를 판단합니다.
 
-- ?꾩옱 梨꾩슜 ?④퀎
-- ?꾩옱 ?④퀎 寃쎄낵 ?쒓컙
-- 誘몄쿂由??낅Т ??- 硫댁젒愿 ?뺤젙 ?щ?
+- 현재 채용 단계
+- 현재 단계 경과 시간
+- 미처리 업무 수
+- 면접관 확정 여부
 
-吏?먯옄????웾?대굹 ?⑷꺽 媛?μ꽦? ?됯??섏? ?딆뒿?덈떎.
+지원자의 역량이나 합격 가능성은 평가하지 않습니다.
 
-### 2. 硫댁젒 媛???쒓컙 議고쉶
+### 2. 면접 가능 시간 조회
 
-Calendar Availability Ability??
-?뺤젙??硫댁젒愿?ㅼ쓽 ?ㅼ젣 Google Calendar Busy ?뺣낫瑜?議고쉶?⑸땲??
+Calendar Availability Ability는
+확정된 면접관들의 실제 Google Calendar Busy 정보를 조회합니다.
 
-- 洹쇰Т?쒓컙 諛섏쁺
-- ?먯떖?쒓컙 ?쒖쇅
-- 怨듯쑕???쒖쇅
-- ?щ윭 硫댁젒愿??Busy ?쒓컙 ?쒖쇅
-- 怨듯넻 媛?ν븳 硫댁젒 ?쒓컙 怨꾩궛
+- 근무시간 반영
+- 점심시간 제외
+- 공휴일 제외
+- 여러 면접관의 Busy 시간 제외
+- 공통 가능한 면접 시간 계산
 
-HR? 怨꾩궛???꾨낫 以?理쒕? 3媛쒕? ?좏깮?????덉뒿?덈떎.
+HR은 계산된 후보 중 최대 3개를 선택할 수 있습니다.
 
-### 3. 吏?먯옄 ?덈궡 硫붿씪 以鍮?
-HR???좏깮??硫댁젒 ?꾨낫 ?쒓컙???댁슜?섏뿬
-吏?먯옄?먭쾶 蹂대궪 Gmail ?묒꽦 ?붾㈃??以鍮꾪빀?덈떎.
+### 3. 지원자 안내 메일 준비
 
-硫붿씪? ?먮룞 諛쒖넚?섏? ?딆쑝硫?
-HR ?대떦?먭? ?댁슜??理쒖쥌 ?뺤씤?⑸땲??
+HR이 선택한 면접 후보 시간을 이용하여
+지원자에게 보낼 Gmail 작성 화면을 준비합니다.
+
+메일은 자동 발송하지 않으며,
+HR 담당자가 내용을 최종 확인합니다.
 
 ## Architecture
 
 ```text
 HR
- ?? ??Next.js HR Dashboard
- ?? ??Spring Boot
- ?? ?쒋???? PostgreSQL
- ?? ??Hermes Agent
- ?? ?쒋?? analyze_recruitment_risk
- ??       ?? ??       ?? ??    Agentria
- ??    Recruitment Risk Ability
- ?? ?붴?? get_calendar_availability
-          ??          ??       Agentria
+ │
+ ▼
+Next.js HR Dashboard
+ │
+ ▼
+Spring Boot
+ │
+ ├──── PostgreSQL
+ │
+ ▼
+Hermes Agent
+ │
+ ├── analyze_recruitment_risk
+ │        │
+ │        ▼
+ │     Agentria
+ │     Recruitment Risk Ability
+ │
+ └── get_calendar_availability
+          │
+          ▼
+       Agentria
        Calendar Availability Ability
-          ??          ??       Google Calendar
+          │
+          ▼
+       Google Calendar
 ```
 
 | Component | Responsibility |
 |---|---|
 | Next.js | HR Dashboard |
-| Spring Boot | ?꾨찓??洹쒖튃 諛??낅Т ?곹깭 Source of Truth |
-| PostgreSQL | 梨꾩슜 ?댁쁺 ?곗씠?????|
+| Spring Boot | 도메인 규칙 및 업무 상태 Source of Truth |
+| PostgreSQL | 채용 운영 데이터 저장 |
 | Hermes | Agent Orchestrator |
-| Agentria | Domain Ability ?ㅽ뻾 |
-| Google Calendar | ?ㅼ젣 硫댁젒愿 Busy ?뺣낫 議고쉶 |
-| Gmail | HR 寃?좎슜 硫붿씪 ?묒꽦 ?붾㈃ |
+| Agentria | Domain Ability 실행 |
+| Google Calendar | 실제 면접관 Busy 정보 조회 |
+| Gmail | HR 검토용 메일 작성 화면 |
 
 ## Project Structure
 
 ```text
 flowinter/
-?쒋?? .hermes/
-??  ?붴?? plugins/
-??      ?붴?? flowinter-agentria/    # Hermes ??Agentria Plugin
-?쒋?? backend/                       # Spring Boot
-?쒋?? frontend/                      # Next.js HR Dashboard
-?쒋?? docs/                          # ?ㅺ퀎 諛?API 臾몄꽌
-?쒋?? .env.example                   # ?섍꼍蹂???덉떆
-?쒋?? AGENTS.md                      # ?꾨줈?앺듃 媛쒕컻 洹쒖튃
-?붴?? README.md
+├── .hermes/
+│   └── plugins/
+│       └── flowinter-agentria/    # Hermes ↔ Agentria Plugin
+├── backend/                       # Spring Boot
+├── frontend/                      # Next.js HR Dashboard
+├── docs/                          # 설계 및 API 문서
+├── .env.example                   # 환경변수 예시
+├── AGENTS.md                      # 프로젝트 개발 규칙
+└── README.md
 ```
 
 ## Run
@@ -104,18 +121,18 @@ cd frontend
 npm run dev
 ```
 
-?먯꽭??Hermes, Agentria, Google Calendar ?ㅼ젙怨??ㅽ뻾 諛⑸쾿?
-蹂꾨룄 ?먯씠?꾪듃 援щ룞 ?덈궡 ?먮즺瑜?李멸퀬?⑸땲??
+자세한 Hermes, Agentria, Google Calendar 설정과 실행 방법은
+별도 에이전트 구동 안내 자료를 참고합니다.
 
 ## Documents
 
-?먯꽭???ㅺ퀎 ?댁슜? `docs/`?먯꽌 ?뺤씤?????덉뒿?덈떎.
+자세한 설계 내용은 `docs/`에서 확인할 수 있습니다.
 
-- `PRD.md` - ?쒗뭹 紐⑹쟻怨?踰붿쐞
-- `ARCHITECTURE.md` - ?쒖뒪??援ъ“
-- `AGENT_FLOW.md` - Hermes / Agentria ?ㅽ뻾 ?먮쫫
+- `PRD.md` - 제품 목적과 범위
+- `ARCHITECTURE.md` - 시스템 구조
+- `AGENT_FLOW.md` - Hermes / Agentria 실행 흐름
 - `API_SPEC.md` - Backend API
-- `DOMAIN.md` - ?꾨찓??紐⑤뜽
-- `ERD.md` - ?곗씠??紐⑤뜽
-- `DEMO_SCENARIO.md` - ?곕え ?ㅽ뻾 ?먮쫫
-- `PRESENTATION.md` - 諛쒗몴 援ъ꽦
+- `DOMAIN.md` - 도메인 모델
+- `ERD.md` - 데이터 모델
+- `DEMO_SCENARIO.md` - 데모 실행 흐름
+- `PRESENTATION.md` - 발표 구성
