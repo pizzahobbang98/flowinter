@@ -80,7 +80,7 @@ erDiagram
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
-}
+
 ```
 
 - `stage_histories.exited_at`은 현재 단계가 진행 중이면 `NULL`입니다.
